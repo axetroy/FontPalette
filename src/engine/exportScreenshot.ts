@@ -1,13 +1,16 @@
 import { useFontStore } from '../store/useFontStore';
 import type { LoadedFont } from '../types/font';
 import { getOverlapColors, pickTextColor, resolveBgColor } from './color';
+import {
+  getFontLineMetrics,
+  MIN_OVERLAP_HEIGHT,
+  MIN_PANEL_HEIGHT,
+  PADDING_X,
+  PADDING_Y,
+  type LineMetrics,
+} from './textMetrics';
 
 const HEADER_HEIGHT = 40;
-const PADDING_X = 24;
-const PADDING_Y = 22;
-const MIN_PANEL_HEIGHT = 120;
-const MIN_OVERLAP_HEIGHT = 160;
-const CSS_LINE_HEIGHT = 1.3;
 const RTL_RE = /[\u0590-\u08FF]/;
 
 interface ExportPanel {
@@ -19,7 +22,7 @@ interface CssTextLayout {
   lines: string[];
   fontSpec: string;
   fontSize: number;
-  lineHeight: number;
+  metrics: LineMetrics;
 }
 
 function pixelRatio(): number {
@@ -78,7 +81,12 @@ function createCssLayouts(
   return fonts.map((font) => {
     const fontSpec = buildFontSpec(font, fontSize);
     const lines = ctx ? wrapByMeasure(ctx, fontSpec, text, maxWidth) : [text];
-    return { lines, fontSpec, fontSize, lineHeight: fontSize * CSS_LINE_HEIGHT };
+    return {
+      lines,
+      fontSpec,
+      fontSize,
+      metrics: getFontLineMetrics(font.meta, fontSize),
+    };
   });
 }
 
@@ -99,10 +107,11 @@ function drawCssLayout(
   ctx.direction = isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
   const drawX = isRtl ? width - PADDING_X : PADDING_X;
-  let baseline = top + (layout.lineHeight - layout.fontSize) / 2 + layout.fontSize * 0.8;
+  // 与 CSS / Canvas 渲染相同的半行距 + 基线定位
+  let baseline = top + layout.metrics.halfLeading + layout.metrics.ascent;
   for (const line of layout.lines) {
     ctx.fillText(line, drawX, baseline);
-    baseline += layout.lineHeight;
+    baseline += layout.metrics.lineHeight;
   }
   ctx.restore();
 }
@@ -118,7 +127,10 @@ function createSingleExportCanvas(
   const dpr = pixelRatio();
   const maxWidth = Math.max(width - PADDING_X * 2, 40);
   const [layout] = createCssLayouts([font], text, fontSize, maxWidth);
-  const height = Math.max(PADDING_Y * 2 + layout.lines.length * layout.lineHeight, MIN_PANEL_HEIGHT);
+  const height = Math.max(
+    PADDING_Y * 2 + layout.lines.length * layout.metrics.lineHeight,
+    MIN_PANEL_HEIGHT,
+  );
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -144,7 +156,11 @@ function createOverlapExportCanvas(
   const maxWidth = Math.max(width - PADDING_X * 2, 40);
   const layouts = createCssLayouts(fonts, text, fontSize, maxWidth);
   const maxLines = Math.max(...layouts.map((layout) => layout.lines.length), 1);
-  const height = Math.max(PADDING_Y * 2 + maxLines * fontSize * CSS_LINE_HEIGHT, MIN_OVERLAP_HEIGHT);
+  const maxLineHeight = Math.max(...layouts.map((layout) => layout.metrics.lineHeight));
+  const height = Math.max(
+    PADDING_Y * 2 + maxLines * maxLineHeight,
+    MIN_OVERLAP_HEIGHT,
+  );
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -159,7 +175,16 @@ function createOverlapExportCanvas(
   const isRtl = RTL_RE.test(text);
   const colors = getOverlapColors(bgColor);
   layouts.forEach((layout, index) => {
-    drawCssLayout(ctx, layout, width, isRtl, PADDING_Y, colors[index % colors.length], 0.82);
+    const offset = (maxLineHeight - layout.metrics.lineHeight) / 2;
+    drawCssLayout(
+      ctx,
+      layout,
+      width,
+      isRtl,
+      PADDING_Y + offset,
+      colors[index % colors.length],
+      0.82,
+    );
   });
   return canvas;
 }
@@ -172,12 +197,12 @@ function collectPanels(): ExportPanel[] {
   const bgColor = resolveBgColor(bgMode, customBgColor);
 
   if (renderMode === 'canvas') {
-    const panels = Array.from(document.querySelectorAll<HTMLCanvasElement>('canvas[data-preview-canvas]')).map(
-      (canvas) => ({
-        label: canvas.dataset.previewLabel || 'FontPalette',
-        canvas,
-      }),
-    );
+    const panels = Array.from(
+      document.querySelectorAll<HTMLCanvasElement>('canvas[data-preview-canvas]'),
+    ).map((canvas) => ({
+      label: canvas.dataset.previewLabel || 'FontPalette',
+      canvas,
+    }));
     if (panels.length > 0) return panels;
   }
 

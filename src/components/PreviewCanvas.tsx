@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type RefCallback } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
 import { containsComplexScript } from '../data/presets';
 import { getOverlapColors, pickTextColor, resolveBgColor } from '../engine/color';
 import { drawFontPanel, drawOverlapPanel, type PreviewParams } from '../engine/renderer';
+import { getFontLineMetrics } from '../engine/textMetrics';
 import { useFontStore } from '../store/useFontStore';
 import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
@@ -26,11 +27,16 @@ function useContainerWidth(): [RefCallback<HTMLDivElement>, number] {
   return [setNode, width];
 }
 
-function cssFontStack(font: LoadedFont): string {
-  return font.cssFamily ? `"${font.cssFamily}", sans-serif` : 'sans-serif';
+function cssFontStyle(font: LoadedFont): CSSProperties {
+  return {
+    fontFamily: font.cssFamily ? `"${font.cssFamily}", sans-serif` : 'sans-serif',
+    fontWeight: font.meta.weight ?? 400,
+    fontStyle: font.meta.style === 'Italic' ? 'italic' : 'normal',
+  };
 }
 
 function CssFontSurface({ font, params }: { font: LoadedFont; params: PreviewParams }) {
+  const metrics = getFontLineMetrics(font.meta, params.fontSize);
   return (
     <div
       className={styles.cssSurface}
@@ -41,7 +47,11 @@ function CssFontSurface({ font, params }: { font: LoadedFont; params: PreviewPar
         fontSize: `${params.fontSize}px`,
       }}
     >
-      <span className={styles.cssText} dir="auto" style={{ fontFamily: cssFontStack(font) }}>
+      <span
+        className={styles.cssText}
+        dir="auto"
+        style={{ ...cssFontStyle(font), lineHeight: `${metrics.lineHeight}px` }}
+      >
         {params.text}
       </span>
     </div>
@@ -137,6 +147,11 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
 
   const colors = getOverlapColors(params.bgColor);
   const isComplex = containsComplexScript(params.text);
+  const metricsList = fonts.map((font) => getFontLineMetrics(font.meta, params.fontSize));
+  const maxLineHeight = Math.max(
+    ...metricsList.map((metrics) => metrics.lineHeight),
+    params.fontSize * 1.1,
+  );
 
   return (
     <article className={styles.panel} aria-label="重叠对比预览">
@@ -159,20 +174,26 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
           data-css-surface
           style={{ background: params.bgColor }}
         >
-          {fonts.map((font, index) => (
-            <span
-              key={font.id}
-              className={styles.overlapCssLayer}
-              dir="auto"
-              style={{
-                color: colors[index % colors.length],
-                fontSize: `${params.fontSize}px`,
-                fontFamily: cssFontStack(font),
-              }}
-            >
-              {params.text}
-            </span>
-          ))}
+          {fonts.map((font, index) => {
+            const metrics = metricsList[index];
+            const offset = (maxLineHeight - metrics.lineHeight) / 2;
+            return (
+              <span
+                key={font.id}
+                className={styles.overlapCssLayer}
+                dir="auto"
+                style={{
+                  color: colors[index % colors.length],
+                  fontSize: `${params.fontSize}px`,
+                  ...cssFontStyle(font),
+                  lineHeight: `${metrics.lineHeight}px`,
+                  paddingTop: `${offset}px`,
+                }}
+              >
+                {params.text}
+              </span>
+            );
+          })}
         </div>
       ) : (
         <div className={styles.canvasWrap} ref={wrapRef}>

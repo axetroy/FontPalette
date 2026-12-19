@@ -2,17 +2,18 @@ import type { FontLayout, LoadedFont } from '../types/font';
 import { getOverlapColors, pickTextColor } from './color';
 import { requestFontLayout } from './fontWorkerClient';
 import { inflateLayout, layoutCacheKey, PATH_CACHE } from './pathCache';
+import {
+  MIN_OVERLAP_HEIGHT,
+  MIN_PANEL_HEIGHT,
+  PADDING_X,
+  PADDING_Y,
+} from './textMetrics';
 
 export interface PreviewParams {
   text: string;
   fontSize: number;
   bgColor: string;
 }
-
-const PADDING_X = 24;
-const PADDING_Y = 22;
-const MIN_PANEL_HEIGHT = 120;
-const MIN_OVERLAP_HEIGHT = 160;
 
 function devicePixelRatio(): number {
   return typeof window !== 'undefined' ? Math.max(window.devicePixelRatio || 1, 1) : 1;
@@ -74,7 +75,9 @@ function drawLayout(
 ): void {
   ctx.save();
   ctx.fillStyle = color;
-  let baseline = originTop + layout.ascent;
+  // 与 CSS 行盒模型一致：半行距平分在行盒上下，使首行基线位置与 CSS 相同
+  const halfLeading = Math.max((layout.lineHeight - layout.ascent - layout.descent) / 2, 0);
+  let baseline = originTop + halfLeading + layout.ascent;
   for (const line of layout.lines) {
     ctx.save();
     ctx.translate(left, baseline);

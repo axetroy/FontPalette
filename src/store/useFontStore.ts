@@ -85,9 +85,15 @@ async function registerCssFont(id: string, buffer: ArrayBuffer, meta: FontMeta):
   if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return null;
   try {
     const family = `FP_${id}`;
+    const unitsPerEm = meta.unitsPerEm || 1000;
     const face = new FontFace(family, buffer.slice(0), {
       weight: meta.weight ? String(meta.weight) : 'normal',
       style: meta.style === 'Italic' ? 'italic' : 'normal',
+      // 覆盖浏览器的字体度量，使 CSS 渲染的升部/降部与 Canvas 渲染完全一致，
+      // 从而保持相同的行高分配和基线位置
+      ascentOverride: `${(meta.ascender / unitsPerEm) * 100}%`,
+      descentOverride: `${(Math.max(0, -meta.descender) / unitsPerEm) * 100}%`,
+      lineGapOverride: '0%',
     });
     await face.load();
     document.fonts.add(face);

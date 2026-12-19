@@ -12,6 +12,7 @@ import {
   supportedLabels,
 } from '../src/data/coverage';
 import { ensureFontRenderable } from '../src/engine/fontShaping';
+import { computeLineMetrics, getFontLineMetrics } from '../src/engine/textMetrics';
 import { useFontStore } from '../src/store/useFontStore';
 import {
   containsComplexScript,
@@ -218,6 +219,24 @@ describe('render mode', () => {
     expect(useFontStore.getState().renderMode).toBe('css');
     store.setRenderMode('canvas');
     expect(useFontStore.getState().renderMode).toBe('canvas');
+  });
+});
+
+describe('line metrics (Canvas 与 CSS 共用)', () => {
+  it('computes ascent, descent, line height and half leading', () => {
+    // Roboto: ascender 1900, descender -500, unitsPerEm 2048, fontSize 48
+    const metrics = getFontLineMetrics({ ascender: 1900, descender: -500, unitsPerEm: 2048 }, 48);
+    expect(metrics.ascent).toBeCloseTo(44.53125, 4);
+    expect(metrics.descent).toBeCloseTo(11.71875, 4);
+    expect(metrics.lineHeight).toBeCloseTo((44.53125 + 11.71875) * 1.15, 4);
+    expect(metrics.halfLeading).toBeCloseTo((metrics.lineHeight - metrics.ascent - metrics.descent) / 2, 6);
+  });
+
+  it('falls back to the minimum line height factor', () => {
+    // (500 + 200) / 1000 * 1.15 = 0.805 < 1.1 → 使用最小行高
+    const metrics = computeLineMetrics(500, -200, 1000, 100);
+    expect(metrics.lineHeight).toBeCloseTo(110, 6);
+    expect(metrics.halfLeading).toBeCloseTo((110 - 70) / 2, 6);
   });
 });
 

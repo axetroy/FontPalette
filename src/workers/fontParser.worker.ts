@@ -1,6 +1,7 @@
 import * as opentype from 'opentype.js';
 import { computeCoverage } from '../data/coverage';
 import { ensureFontRenderable } from '../engine/fontShaping';
+import { computeLineMetrics } from '../engine/textMetrics';
 import type { FontMeta, WorkerLayout, WorkerPathLine } from '../types/font';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -113,10 +114,7 @@ function wrapText(font: opentype.Font, text: string, fontSize: number, maxWidth:
 function buildLayout(font: opentype.Font, text: string, fontSize: number, maxWidth: number): WorkerLayout {
   const safeWidth = Math.max(maxWidth, fontSize * 2);
   const lines = wrapText(font, text, fontSize, safeWidth);
-  const unitsPerEm = font.unitsPerEm || 1000;
-  const ascent = (font.ascender / unitsPerEm) * fontSize;
-  const descent = (-font.descender / unitsPerEm) * fontSize;
-  const lineHeight = Math.max((ascent + descent) * 1.15, fontSize * 1.1);
+  const metrics = computeLineMetrics(font.ascender, font.descender, font.unitsPerEm, fontSize);
 
   const pathLines: WorkerPathLine[] = lines.map((lineText) => {
     const path = font.getPath(lineText, 0, 0, fontSize);
@@ -126,7 +124,12 @@ function buildLayout(font: opentype.Font, text: string, fontSize: number, maxWid
     };
   });
 
-  return { lines: pathLines, ascent, descent, lineHeight };
+  return {
+    lines: pathLines,
+    ascent: metrics.ascent,
+    descent: metrics.descent,
+    lineHeight: metrics.lineHeight,
+  };
 }
 
 ctx.onmessage = (event: MessageEvent<WorkerRequest>) => {

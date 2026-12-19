@@ -75,12 +75,10 @@
 .cssSurface {
   min-height: 120px;
   padding: 22px 24px;
-  line-height: 1.3;
 }
 
 .cssText {
   display: block;
-  line-height: 1.3;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -90,12 +88,10 @@
   display: grid;
   min-height: 160px;
   padding: 22px 24px;
-  line-height: 1.3;
 }
 
 .overlapCssLayer {
   grid-area: 1 / 1;
-  line-height: 1.3;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
