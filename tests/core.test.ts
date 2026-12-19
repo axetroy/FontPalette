@@ -1,5 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
+import { BUILTIN_FONTS, getBuiltinFont } from '../src/data/builtinFonts';
 import { COVERAGE_SPECS, computeCoverage, formatPercent } from '../src/data/coverage';
+import { ensureFontRenderable } from '../src/engine/fontShaping';
 import {
   containsComplexScript,
   getPreset,
@@ -126,6 +131,50 @@ describe('language presets', () => {
 function passwordLikeText(text: string): boolean {
   return text.trim().length > 0;
 }
+
+describe('builtin fonts', () => {
+  it('lists unique built-in fonts with files on disk', () => {
+    const ids = BUILTIN_FONTS.map((font) => font.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(BUILTIN_FONTS.length).toBeGreaterThanOrEqual(6);
+
+    for (const font of BUILTIN_FONTS) {
+      const filePath = path.resolve(process.cwd(), 'public/builtin-fonts', font.fileName);
+      expect(existsSync(filePath), font.fileName).toBe(true);
+      expect(getBuiltinFont(font.id)?.family).toBe(font.family);
+    }
+  });
+
+  it('parses every built-in font with opentype.js', () => {
+    for (const font of BUILTIN_FONTS) {
+      const filePath = path.resolve(process.cwd(), 'public/builtin-fonts', font.fileName);
+      const nodeBuffer = readFileSync(filePath);
+      const arrayBuffer = nodeBuffer.buffer.slice(
+        nodeBuffer.byteOffset,
+        nodeBuffer.byteOffset + nodeBuffer.byteLength,
+      ) as ArrayBuffer;
+      const parsed = opentype.parse(arrayBuffer);
+      expect(parsed.numGlyphs, font.family).toBeGreaterThan(0);
+      expect(parsed.unitsPerEm, font.family).toBeGreaterThan(0);
+    }
+  });
+
+  it('can generate glyph paths for every built-in font', () => {
+    for (const font of BUILTIN_FONTS) {
+      const filePath = path.resolve(process.cwd(), 'public/builtin-fonts', font.fileName);
+      const nodeBuffer = readFileSync(filePath);
+      const arrayBuffer = nodeBuffer.buffer.slice(
+        nodeBuffer.byteOffset,
+        nodeBuffer.byteOffset + nodeBuffer.byteLength,
+      ) as ArrayBuffer;
+      const parsed = opentype.parse(arrayBuffer);
+      ensureFontRenderable(parsed);
+      const pathData = parsed.getPath('The quick brown fox 0123', 0, 0, 48);
+      expect(pathData.commands.length, font.family).toBeGreaterThan(0);
+      expect(parsed.getAdvanceWidth('The quick brown fox', 48), font.family).toBeGreaterThan(0);
+    }
+  });
+});
 
 describe('colors', () => {
   it('normalizes hex colors', () => {

@@ -1,3 +1,4 @@
+import { BuiltinFonts } from './components/BuiltinFonts';
 import { CartoonA } from './components/CartoonA';
 import { CompareBar } from './components/CompareBar';
 import { EmptyState } from './components/EmptyState';
@@ -36,6 +37,7 @@ export default function App() {
       <main className={styles.main} data-has-props={selectedFont ? 'true' : 'false'}>
         <aside className={styles.sidebar}>
           <UploadZone />
+          <BuiltinFonts />
           {hasFonts && (
             <section className={styles.fontList} aria-label="已添加的字体">
               <h2 className={styles.fontListTitle}>

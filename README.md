@@ -7,6 +7,7 @@
 ## 功能
 
 - **字体上传与管理**：点击选择或拖拽上传 TTF / OTF / WOFF，最多 4 个；支持移除、清空；WOFF2 会提示转换；记录最近使用的字体元信息（不含文件）
+- **内置字体**：内置 9 个常见开源字体（Roboto、Open Sans、Lato、Montserrat、Merriweather、Playfair Display、Lobster、Roboto Mono、站酷快乐体），点击即可加入对比，无需上传
 - **字体属性面板**：家族名、字重、样式、版本、字形总数、unitsPerEm、ascender / descender、8 个语种字符集覆盖度
 - **渲染预览区**：Canvas 2D 路径绘制，8 种语言预设 + 自定义文本（最多 200 字符），字号 12–120px，浅色 / 深色 / 自定义背景，文字颜色按对比度自动适配
 - **多字体对比**：并排模式（桌面 4 列 / 平板 2 列 / 移动 1 列）、逐行模式、重叠模式；所有字体共享同一组预览参数并同步重绘
@@ -43,9 +44,11 @@ pnpm preview    # 预览构建产物
 ```
 ├── .github/workflows/deploy.yml   # GitHub Pages 自动部署
 ├── docs/DESIGN.md                 # 设计指南书
-├── public/favicon.svg
+├── public/
+│   ├── favicon.svg
+│   └── builtin-fonts/             # 内置开源字体文件（OFL 1.1）
 ├── src/
-│   ├── components/                # UploadZone / FontCard / PropertyPanel / PreviewCanvas / CompareBar / Toolbar / EmptyState / Toast
+│   ├── components/                # UploadZone / BuiltinFonts / FontCard / PropertyPanel / PreviewCanvas / CompareBar / Toolbar / EmptyState / Toast
 │   ├── workers/fontParser.worker.ts   # Web Worker：解析字体元信息、折行并生成路径
 │   ├── engine/
 │   │   ├── renderer.ts            # Canvas 2D 绘制（并排 / 逐行 / 重叠）
@@ -55,6 +58,7 @@ pnpm preview    # 预览构建产物
 │   │   └── exportScreenshot.ts    # 对比截图导出
 │   ├── store/useFontStore.ts      # Zustand 全局状态
 │   ├── data/presets.ts            # 语种预设
+│   ├── data/builtinFonts.ts       # 内置字体清单
 │   ├── data/coverage.ts           # 字符集覆盖统计
 │   ├── styles/tokens.css          # 设计 Token
 │   ├── types/font.ts

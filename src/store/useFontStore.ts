@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getBuiltinFont } from '../data/builtinFonts';
 import { getPreset, LANGUAGE_PRESETS, MAX_FONTS, MAX_TEXT_LENGTH } from '../data/presets';
 import { parseFontInWorker, removeWorkerFont } from '../engine/fontWorkerClient';
 import { invalidateFontCache } from '../engine/pathCache';
@@ -110,6 +111,7 @@ export interface FontState {
   fonts: LoadedFont[];
   selectedFontId: string | null;
   loadingCount: number;
+  builtinLoadingIds: string[];
   previewText: string;
   activePreset: TextPresetKey;
   fontSize: number;
@@ -120,6 +122,7 @@ export interface FontState {
   recent: RecentFont[];
 
   addFiles: (files: File[]) => void;
+  addBuiltinFont: (id: string) => Promise<void>;
   removeFont: (id: string) => void;
   clearFonts: () => void;
   selectFont: (id: string) => void;
@@ -206,6 +209,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     fonts: [],
     selectedFontId: null,
     loadingCount: 0,
+    builtinLoadingIds: [],
     previewText: getPreset('en').text,
     activePreset: 'en',
     fontSize: 48,
@@ -232,6 +236,63 @@ export const useFontStore = create<FontState>()((set, get) => {
       accepted.forEach((file) => {
         void parseSingleFile(file);
       });
+    },
+
+    addBuiltinFont: async (id) => {
+      const builtin = getBuiltinFont(id);
+      if (!builtin) return;
+
+      const state = get();
+      if (
+        state.fonts.some((font) => font.builtinId === id) ||
+        state.builtinLoadingIds.includes(id)
+      ) {
+        return;
+      }
+      if (state.fonts.length + state.loadingCount + state.builtinLoadingIds.length >= MAX_FONTS) {
+        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+
+      set((s) => ({ builtinLoadingIds: [...s.builtinLoadingIds, id] }));
+      const fontId = `builtin_${id}`;
+
+      try {
+        const url = `${import.meta.env.BASE_URL}builtin-fonts/${builtin.fileName}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = await response.arrayBuffer();
+        const meta = await parseFontInWorker(fontId, buffer);
+
+        if (get().fonts.length >= MAX_FONTS) {
+          removeWorkerFont(fontId);
+          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+          return;
+        }
+
+        const cssFamily = await registerCssFont(fontId, buffer, meta);
+        const font: LoadedFont = {
+          id: fontId,
+          fileName: builtin.fileName,
+          fileSize: buffer.byteLength,
+          format: builtin.format,
+          meta,
+          cssFamily,
+          addedAt: Date.now(),
+          builtinId: id,
+        };
+
+        set((s) => ({
+          fonts: [...s.fonts, font],
+          selectedFontId: s.selectedFontId ?? fontId,
+        }));
+        get().pushToast(`已添加内置字体「${meta.fontFamily}」`, 'success');
+      } catch {
+        removeWorkerFont(fontId);
+        get().pushToast(`内置字体「${builtin.family}」加载失败，请刷新页面重试`, 'error');
+      } finally {
+        set((s) => ({ builtinLoadingIds: s.builtinLoadingIds.filter((item) => item !== id) }));
+      }
     },
 
     removeFont: (id) => {

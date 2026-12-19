@@ -1,5 +1,6 @@
 import * as opentype from 'opentype.js';
 import { computeCoverage } from '../data/coverage';
+import { ensureFontRenderable } from '../engine/fontShaping';
 import type { FontMeta, WorkerLayout, WorkerPathLine } from '../types/font';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -134,6 +135,7 @@ ctx.onmessage = (event: MessageEvent<WorkerRequest>) => {
   if (message.type === 'parse') {
     try {
       const font = opentype.parse(message.buffer);
+      ensureFontRenderable(font);
       fonts.set(message.id, font);
       ctx.postMessage({ type: 'parse-result', id: message.id, ok: true, meta: readMeta(font) });
     } catch (err) {

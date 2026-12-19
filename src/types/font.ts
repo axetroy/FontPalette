@@ -38,6 +38,8 @@ export interface LoadedFont {
   /** CSS Font Loading 注册后的字体族名，用于复杂文字对照 */
   cssFamily: string | null;
   addedAt: number;
+  /** 内置字体对应的 id，上传的字体没有该字段 */
+  builtinId?: string;
 }
 
 export interface RecentFont {
