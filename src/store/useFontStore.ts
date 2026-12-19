@@ -11,6 +11,7 @@ import type {
   LayoutMode,
   LoadedFont,
   RecentFont,
+  RenderMode,
   TextPresetKey,
   ToastItem,
 } from '../types/font';
@@ -118,6 +119,7 @@ export interface FontState {
   bgMode: BgMode;
   customBgColor: string;
   layoutMode: LayoutMode;
+  renderMode: RenderMode;
   toasts: ToastItem[];
   recent: RecentFont[];
 
@@ -132,6 +134,7 @@ export interface FontState {
   setBgMode: (mode: BgMode) => void;
   setCustomBgColor: (color: string) => void;
   setLayoutMode: (mode: LayoutMode) => void;
+  setRenderMode: (mode: RenderMode) => void;
   pushToast: (message: string, kind?: ToastItem['kind']) => void;
   dismissToast: (id: string) => void;
 }
@@ -216,6 +219,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     bgMode: 'light',
     customBgColor: '#ffe4ec',
     layoutMode: 'side',
+    renderMode: 'canvas',
     toasts: [],
     recent: loadRecent(),
 
@@ -338,6 +342,8 @@ export const useFontStore = create<FontState>()((set, get) => {
     setCustomBgColor: (color) => set({ customBgColor: color, bgMode: 'custom' }),
 
     setLayoutMode: (mode) => set({ layoutMode: mode }),
+
+    setRenderMode: (mode) => set({ renderMode: mode }),
 
     pushToast: (message, kind = 'info') => {
       toastSeq += 1;

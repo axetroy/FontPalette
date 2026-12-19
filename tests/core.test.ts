@@ -12,6 +12,7 @@ import {
   supportedLabels,
 } from '../src/data/coverage';
 import { ensureFontRenderable } from '../src/engine/fontShaping';
+import { useFontStore } from '../src/store/useFontStore';
 import {
   containsComplexScript,
   getPreset,
@@ -206,6 +207,17 @@ describe('builtin fonts', () => {
       expect(pathData.commands.length, font.family).toBeGreaterThan(0);
       expect(parsed.getAdvanceWidth('The quick brown fox', 48), font.family).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('render mode', () => {
+  it('switches between canvas and css rendering', () => {
+    const store = useFontStore.getState();
+    expect(store.renderMode).toBe('canvas');
+    store.setRenderMode('css');
+    expect(useFontStore.getState().renderMode).toBe('css');
+    store.setRenderMode('canvas');
+    expect(useFontStore.getState().renderMode).toBe('canvas');
   });
 });
 

@@ -1,43 +1,72 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefCallback } from 'react';
 import { containsComplexScript } from '../data/presets';
 import { getOverlapColors, pickTextColor, resolveBgColor } from '../engine/color';
 import { drawFontPanel, drawOverlapPanel, type PreviewParams } from '../engine/renderer';
 import { useFontStore } from '../store/useFontStore';
-import type { LoadedFont } from '../types/font';
+import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
 
-function useContainerWidth(): [RefObject<HTMLDivElement>, number] {
-  const wrapRef = useRef<HTMLDivElement>(null);
+function useContainerWidth(): [RefCallback<HTMLDivElement>, number] {
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    const element = wrapRef.current;
-    if (!element) return;
-    const update = (): void => setWidth(element.clientWidth);
+    if (!node) return;
+    const update = (): void => setWidth(node.clientWidth);
     update();
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', update);
       return () => window.removeEventListener('resize', update);
     }
     const observer = new ResizeObserver(update);
-    observer.observe(element);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [node]);
 
-  return [wrapRef, width];
+  return [setNode, width];
 }
 
-function FontPanel({ font, params }: { font: LoadedFont; params: PreviewParams }) {
+function cssFontStack(font: LoadedFont): string {
+  return font.cssFamily ? `"${font.cssFamily}", sans-serif` : 'sans-serif';
+}
+
+function CssFontSurface({ font, params }: { font: LoadedFont; params: PreviewParams }) {
+  return (
+    <div
+      className={styles.cssSurface}
+      data-css-surface
+      style={{
+        background: params.bgColor,
+        color: pickTextColor(params.bgColor),
+        fontSize: `${params.fontSize}px`,
+      }}
+    >
+      <span className={styles.cssText} dir="auto" style={{ fontFamily: cssFontStack(font) }}>
+        {params.text}
+      </span>
+    </div>
+  );
+}
+
+interface PanelProps {
+  font: LoadedFont;
+  params: PreviewParams;
+  renderMode: RenderMode;
+}
+
+function FontPanel({ font, params, renderMode }: PanelProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
     void drawFontPanel(canvas, font, params, width);
-  }, [font, params.text, params.fontSize, params.bgColor, width]);
+  }, [renderMode, font, params.text, params.fontSize, params.bgColor, width]);
 
   const isComplex = containsComplexScript(params.text);
+  const showFallback = renderMode === 'canvas' && isComplex && font.cssFamily;
 
   return (
     <article className={styles.panel} aria-label={`${font.meta.fontFamily} 预览`}>
@@ -47,17 +76,27 @@ function FontPanel({ font, params }: { font: LoadedFont; params: PreviewParams }
         </span>
         <span className={styles.subfamily}>{font.meta.subfamily}</span>
       </header>
-      <div className={styles.canvasWrap} ref={wrapRef}>
-        <canvas
-          ref={canvasRef}
-          className={styles.canvas}
-          data-preview-canvas
-          data-preview-label={`${font.meta.fontFamily} · ${font.meta.subfamily}`}
-          role="img"
-          aria-label={`${font.meta.fontFamily} 渲染预览：${params.text.slice(0, 40)}`}
-        />
-      </div>
-      {isComplex && font.cssFamily && (
+
+      {renderMode === 'css' ? (
+        <CssFontSurface font={font} params={params} />
+      ) : (
+        <div className={styles.canvasWrap} ref={wrapRef}>
+          <canvas
+            ref={canvasRef}
+            className={styles.canvas}
+            data-preview-canvas
+            data-preview-label={`${font.meta.fontFamily} · ${font.meta.subfamily}`}
+            role="img"
+            aria-label={`${font.meta.fontFamily} 渲染预览：${params.text.slice(0, 40)}`}
+          />
+        </div>
+      )}
+
+      {renderMode === 'css' && !font.cssFamily && (
+        <p className={styles.complexNote}>该字体无法被浏览器加载，CSS 渲染使用系统回退字体。</p>
+      )}
+
+      {showFallback && (
         <div
           className={styles.fallback}
           style={{
@@ -72,20 +111,29 @@ function FontPanel({ font, params }: { font: LoadedFont; params: PreviewParams }
           </span>
         </div>
       )}
-      {isComplex && <p className={styles.complexNote}>复杂文字预览仅供参考</p>}
+      {renderMode === 'canvas' && isComplex && (
+        <p className={styles.complexNote}>复杂文字预览仅供参考</p>
+      )}
     </article>
   );
 }
 
-function OverlapPanel({ fonts, params }: { fonts: LoadedFont[]; params: PreviewParams }) {
+interface OverlapProps {
+  fonts: LoadedFont[];
+  params: PreviewParams;
+  renderMode: RenderMode;
+}
+
+function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
     void drawOverlapPanel(canvas, fonts, params, width);
-  }, [fonts, params.text, params.fontSize, params.bgColor, width]);
+  }, [renderMode, fonts, params.text, params.fontSize, params.bgColor, width]);
 
   const colors = getOverlapColors(params.bgColor);
   const isComplex = containsComplexScript(params.text);
@@ -104,18 +152,43 @@ function OverlapPanel({ fonts, params }: { fonts: LoadedFont[]; params: PreviewP
           </span>
         ))}
       </header>
-      <div className={styles.canvasWrap} ref={wrapRef}>
-        <canvas
-          ref={canvasRef}
-          className={styles.canvas}
-          data-preview-canvas
-          data-preview-label={`重叠对比 · ${fonts.map((font) => font.meta.fontFamily).join(' / ')}`}
-          role="img"
-          aria-label={`重叠对比预览：${fonts.map((font) => font.meta.fontFamily).join('、')}`}
-        />
-      </div>
-      {isComplex && (
-        <p className={styles.overlapHint}>复杂文字预览仅供参考，阿拉伯文等复杂文字建议使用逐行模式对照。</p>
+
+      {renderMode === 'css' ? (
+        <div
+          className={styles.overlapCss}
+          data-css-surface
+          style={{ background: params.bgColor }}
+        >
+          {fonts.map((font, index) => (
+            <span
+              key={font.id}
+              className={styles.overlapCssLayer}
+              dir="auto"
+              style={{
+                color: colors[index % colors.length],
+                fontSize: `${params.fontSize}px`,
+                fontFamily: cssFontStack(font),
+              }}
+            >
+              {params.text}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className={styles.canvasWrap} ref={wrapRef}>
+          <canvas
+            ref={canvasRef}
+            className={styles.canvas}
+            data-preview-canvas
+            data-preview-label={`重叠对比 · ${fonts.map((font) => font.meta.fontFamily).join(' / ')}`}
+            role="img"
+            aria-label={`重叠对比预览：${fonts.map((font) => font.meta.fontFamily).join('、')}`}
+          />
+        </div>
+      )}
+
+      {renderMode === 'canvas' && isComplex && (
+        <p className={styles.overlapHint}>复杂文字预览仅供参考，阿拉伯文等复杂文字建议切换到 CSS 渲染查看。</p>
       )}
     </article>
   );
@@ -124,6 +197,7 @@ function OverlapPanel({ fonts, params }: { fonts: LoadedFont[]; params: PreviewP
 export function PreviewCanvas() {
   const fonts = useFontStore((state) => state.fonts);
   const layoutMode = useFontStore((state) => state.layoutMode);
+  const renderMode = useFontStore((state) => state.renderMode);
   const previewText = useFontStore((state) => state.previewText);
   const fontSize = useFontStore((state) => state.fontSize);
   const bgMode = useFontStore((state) => state.bgMode);
@@ -138,7 +212,7 @@ export function PreviewCanvas() {
   };
 
   if (layoutMode === 'overlap') {
-    return <OverlapPanel fonts={fonts} params={params} />;
+    return <OverlapPanel fonts={fonts} params={params} renderMode={renderMode} />;
   }
 
   const containerClass = layoutMode === 'row' ? styles.rows : styles.grid;
@@ -146,7 +220,7 @@ export function PreviewCanvas() {
   return (
     <section className={containerClass} data-count={Math.min(fonts.length, 4)} aria-label="字体渲染预览区">
       {fonts.map((font) => (
-        <FontPanel key={font.id} font={font} params={params} />
+        <FontPanel key={font.id} font={font} params={params} renderMode={renderMode} />
       ))}
     </section>
   );
