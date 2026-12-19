@@ -1,0 +1,78 @@
+import styles from './EmptyState.module.css';
+
+function EmptyIllustration() {
+  return (
+    <svg
+      className={styles.illustration}
+      width="220"
+      height="160"
+      viewBox="0 0 220 160"
+      role="img"
+      aria-label="卡通字母 A 抱着字体文件"
+    >
+      <ellipse cx="112" cy="146" rx="76" ry="9" fill="#ffe0b2" opacity="0.65" />
+      {/* 字体文件 */}
+      <g transform="rotate(6 132 88)">
+        <rect x="98" y="44" width="76" height="92" rx="12" fill="#fffdf5" stroke="#5d4037" strokeWidth="3" />
+        <path d="M154 44 L174 64 L154 64 Z" fill="#ffe0b2" stroke="#5d4037" strokeWidth="3" strokeLinejoin="round" />
+        <text
+          x="137"
+          y="108"
+          textAnchor="middle"
+          fontFamily="Nunito, 'Noto Sans SC', sans-serif"
+          fontWeight="800"
+          fontSize="34"
+          fill="#ffb7c5"
+          stroke="#5d4037"
+          strokeWidth="0.8"
+        >
+          Aa
+        </text>
+        <path d="M114 74 h26" stroke="#ffe0b2" strokeWidth="4" strokeLinecap="round" />
+      </g>
+      {/* 抱住文件的字母 A */}
+      <g transform="translate(30 40)">
+        <path
+          d="M32 7 L53 55 H43 L39 44 H25 L21 55 H11 Z M29.5 34 H34.5 L32 25 Z"
+          fill="#ffb7c5"
+          stroke="#5d4037"
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+          fillRule="evenodd"
+        />
+        <circle cx="27.5" cy="40" r="2.2" fill="#5d4037" />
+        <circle cx="36.5" cy="40" r="2.2" fill="#5d4037" />
+        <circle cx="22.5" cy="44.5" r="2.4" fill="#ff8fa3" opacity="0.75" />
+        <circle cx="41.5" cy="44.5" r="2.4" fill="#ff8fa3" opacity="0.75" />
+        <path d="M29.5 45.5 Q32 48 34.5 45.5" fill="none" stroke="#5d4037" strokeWidth="2" strokeLinecap="round" />
+        {/* 手臂 */}
+        <path d="M49 38 Q66 34 78 42" fill="none" stroke="#5d4037" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="79" cy="42" r="4" fill="#ffb7c5" stroke="#5d4037" strokeWidth="2.4" />
+        <path d="M15 48 Q6 44 2 34" fill="none" stroke="#5d4037" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="2" cy="33" r="4" fill="#ffb7c5" stroke="#5d4037" strokeWidth="2.4" />
+      </g>
+      {/* 小星星装饰 */}
+      <path d="M44 28 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#ffd166" />
+      <path d="M196 34 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#87ceeb" opacity="0.8" />
+    </svg>
+  );
+}
+
+export function EmptyState() {
+  return (
+    <section className={styles.empty} aria-label="空状态">
+      <EmptyIllustration />
+      <h2 className={styles.title}>还没有字体，上传一个试试吧</h2>
+      <p className={styles.desc}>
+        上传本地字体后，可以即时查看字体属性、实时预览 8 种语言渲染效果，并最多同时对比 4 个字体。
+        <br />
+        字体文件只在你的浏览器本地解析，不会上传到任何服务器。
+      </p>
+      <div className={styles.tips}>
+        <span className={styles.tip}>支持 TTF / OTF / WOFF</span>
+        <span className={styles.tip}>最多对比 4 个字体</span>
+        <span className={styles.tip}>零上传 · 保护隐私</span>
+      </div>
+    </section>
+  );
+}

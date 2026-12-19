@@ -1,0 +1,293 @@
+import { create } from 'zustand';
+import { getPreset, LANGUAGE_PRESETS, MAX_FONTS, MAX_TEXT_LENGTH } from '../data/presets';
+import { parseFontInWorker, removeWorkerFont } from '../engine/fontWorkerClient';
+import { invalidateFontCache } from '../engine/pathCache';
+import type {
+  BgMode,
+  FontFormat,
+  FontMeta,
+  LanguageKey,
+  LayoutMode,
+  LoadedFont,
+  RecentFont,
+  TextPresetKey,
+  ToastItem,
+} from '../types/font';
+
+const RECENT_STORAGE_KEY = 'fontpalette.recent.v1';
+const RECENT_LIMIT = 6;
+const TOAST_DURATION = 4500;
+
+function loadRecent(): RecentFont[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is RecentFont =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof (item as RecentFont).fontFamily === 'string' &&
+          typeof (item as RecentFont).fileName === 'string',
+      )
+      .slice(0, RECENT_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(list: RecentFont[]): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // 隐私模式或存储已满时忽略
+  }
+}
+
+type DetectedFormat = FontFormat | 'woff2' | 'unknown';
+
+async function detectFormat(file: File): Promise<DetectedFormat> {
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith('.woff2')) return 'woff2';
+
+  try {
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (head.length >= 4) {
+      const tag = String.fromCharCode(head[0], head[1], head[2], head[3]);
+      if (tag === 'wOF2') return 'woff2';
+      if (tag === 'wOFF') return 'woff';
+      if (tag === 'OTTO') return 'otf';
+      if (
+        tag === 'true' ||
+        tag === 'ttcf' ||
+        (head[0] === 0x00 && head[1] === 0x01 && head[2] === 0x00 && head[3] === 0x00)
+      ) {
+        return 'ttf';
+      }
+    }
+  } catch {
+    // 读取失败时回退到扩展名判断
+  }
+
+  if (lowerName.endsWith('.otf')) return 'otf';
+  if (lowerName.endsWith('.woff')) return 'woff';
+  if (lowerName.endsWith('.ttf')) return 'ttf';
+  return 'unknown';
+}
+
+async function registerCssFont(id: string, buffer: ArrayBuffer, meta: FontMeta): Promise<string | null> {
+  if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return null;
+  try {
+    const family = `FP_${id}`;
+    const face = new FontFace(family, buffer.slice(0), {
+      weight: meta.weight ? String(meta.weight) : 'normal',
+      style: meta.style === 'Italic' ? 'italic' : 'normal',
+    });
+    await face.load();
+    document.fonts.add(face);
+    return family;
+  } catch {
+    return null;
+  }
+}
+
+function unregisterCssFont(family: string | null): void {
+  if (!family || typeof document === 'undefined' || !document.fonts) return;
+  const targets: FontFace[] = [];
+  document.fonts.forEach((face) => {
+    if (face.family.replace(/["']/g, '') === family) targets.push(face);
+  });
+  targets.forEach((face) => document.fonts.delete(face));
+}
+
+let toastSeq = 0;
+
+export interface FontState {
+  fonts: LoadedFont[];
+  selectedFontId: string | null;
+  loadingCount: number;
+  previewText: string;
+  activePreset: TextPresetKey;
+  fontSize: number;
+  bgMode: BgMode;
+  customBgColor: string;
+  layoutMode: LayoutMode;
+  toasts: ToastItem[];
+  recent: RecentFont[];
+
+  addFiles: (files: File[]) => void;
+  removeFont: (id: string) => void;
+  clearFonts: () => void;
+  selectFont: (id: string) => void;
+  setPreviewText: (text: string) => void;
+  applyPreset: (key: LanguageKey) => void;
+  setFontSize: (size: number) => void;
+  setBgMode: (mode: BgMode) => void;
+  setCustomBgColor: (color: string) => void;
+  setLayoutMode: (mode: LayoutMode) => void;
+  pushToast: (message: string, kind?: ToastItem['kind']) => void;
+  dismissToast: (id: string) => void;
+}
+
+export const useFontStore = create<FontState>()((set, get) => {
+  const recordRecent = (font: LoadedFont): void => {
+    const entry: RecentFont = {
+      fontFamily: font.meta.fontFamily,
+      fileName: font.fileName,
+      fileSize: font.fileSize,
+      addedAt: font.addedAt,
+    };
+    const rest = get().recent.filter(
+      (item) => !(item.fontFamily === entry.fontFamily && item.fileName === entry.fileName),
+    );
+    const recent = [entry, ...rest].slice(0, RECENT_LIMIT);
+    set({ recent });
+    saveRecent(recent);
+  };
+
+  const parseSingleFile = async (file: File): Promise<void> => {
+    const detected = await detectFormat(file);
+
+    if (detected === 'woff2') {
+      get().pushToast(`「${file.name}」是 WOFF2 格式，暂不支持解析，请先转换为 TTF / OTF / WOFF`, 'error');
+      return;
+    }
+
+    if (get().fonts.length + get().loadingCount >= MAX_FONTS) {
+      get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+      return;
+    }
+
+    set((state) => ({ loadingCount: state.loadingCount + 1 }));
+    const id = `font_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const meta = await parseFontInWorker(id, buffer);
+
+      if (get().fonts.length >= MAX_FONTS) {
+        removeWorkerFont(id);
+        set((state) => ({ loadingCount: Math.max(0, state.loadingCount - 1) }));
+        get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+
+      const cssFamily = await registerCssFont(id, buffer, meta);
+      const format: FontFormat = detected === 'unknown' ? 'ttf' : detected;
+      const font: LoadedFont = {
+        id,
+        fileName: file.name,
+        fileSize: file.size,
+        format,
+        meta,
+        cssFamily,
+        addedAt: Date.now(),
+      };
+
+      set((state) => ({
+        fonts: [...state.fonts, font],
+        selectedFontId: state.selectedFontId ?? id,
+        loadingCount: Math.max(0, state.loadingCount - 1),
+      }));
+      recordRecent(font);
+      get().pushToast(`已添加「${meta.fontFamily}」`, 'success');
+    } catch {
+      removeWorkerFont(id);
+      set((state) => ({ loadingCount: Math.max(0, state.loadingCount - 1) }));
+      get().pushToast(`无法解析「${file.name}」，请确认它是有效的 TTF / OTF / WOFF 字体`, 'error');
+    }
+  };
+
+  return {
+    fonts: [],
+    selectedFontId: null,
+    loadingCount: 0,
+    previewText: getPreset('en').text,
+    activePreset: 'en',
+    fontSize: 48,
+    bgMode: 'light',
+    customBgColor: '#ffe4ec',
+    layoutMode: 'side',
+    toasts: [],
+    recent: loadRecent(),
+
+    addFiles: (files) => {
+      const list = Array.from(files);
+      if (list.length === 0) return;
+
+      const { fonts, loadingCount, pushToast } = get();
+      const remaining = MAX_FONTS - fonts.length - loadingCount;
+      if (remaining <= 0) {
+        pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+      const accepted = list.slice(0, remaining);
+      if (list.length > remaining) {
+        pushToast(`已达到 ${MAX_FONTS} 个字体上限，仅处理前 ${remaining} 个文件`, 'info');
+      }
+      accepted.forEach((file) => {
+        void parseSingleFile(file);
+      });
+    },
+
+    removeFont: (id) => {
+      const target = get().fonts.find((font) => font.id === id);
+      removeWorkerFont(id);
+      invalidateFontCache(id);
+      unregisterCssFont(target?.cssFamily ?? null);
+      set((state) => {
+        const fonts = state.fonts.filter((font) => font.id !== id);
+        const selectedFontId =
+          state.selectedFontId === id ? (fonts[0]?.id ?? null) : state.selectedFontId;
+        return { fonts, selectedFontId };
+      });
+    },
+
+    clearFonts: () => {
+      get().fonts.forEach((font) => {
+        removeWorkerFont(font.id);
+        invalidateFontCache(font.id);
+        unregisterCssFont(font.cssFamily);
+      });
+      set({ fonts: [], selectedFontId: null, loadingCount: 0 });
+    },
+
+    selectFont: (id) => set({ selectedFontId: id }),
+
+    setPreviewText: (text) =>
+      set({ previewText: text.slice(0, MAX_TEXT_LENGTH), activePreset: 'custom' }),
+
+    applyPreset: (key) => {
+      const preset = LANGUAGE_PRESETS.find((item) => item.key === key);
+      if (!preset) return;
+      set({ previewText: preset.text.slice(0, MAX_TEXT_LENGTH), activePreset: key });
+    },
+
+    setFontSize: (size) => {
+      const clamped = Math.min(120, Math.max(12, Math.round(size)));
+      set({ fontSize: clamped });
+    },
+
+    setBgMode: (mode) => set({ bgMode: mode }),
+
+    setCustomBgColor: (color) => set({ customBgColor: color, bgMode: 'custom' }),
+
+    setLayoutMode: (mode) => set({ layoutMode: mode }),
+
+    pushToast: (message, kind = 'info') => {
+      toastSeq += 1;
+      const id = `toast_${Date.now().toString(36)}_${toastSeq}`;
+      set((state) => ({ toasts: [...state.toasts, { id, message, kind }].slice(-4) }));
+      setTimeout(() => {
+        get().dismissToast(id);
+      }, TOAST_DURATION);
+    },
+
+    dismissToast: (id) =>
+      set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
+  };
+});

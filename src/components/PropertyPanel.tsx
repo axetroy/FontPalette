@@ -1,0 +1,108 @@
+import { formatPercent } from '../data/coverage';
+import type { LoadedFont } from '../types/font';
+import styles from './PropertyPanel.module.css';
+
+interface PropertyPanelProps {
+  font: LoadedFont;
+}
+
+export function PropertyPanel({ font }: PropertyPanelProps) {
+  const { meta } = font;
+
+  return (
+    <section className={styles.panel} aria-label="字体属性面板">
+      <header className={styles.head}>
+        <p className={styles.eyebrow}>字体属性</p>
+        <h2 className={styles.family}>{meta.fontFamily}</h2>
+        <div className={styles.tags}>
+          <span className={`${styles.tag} ${styles.tagPink}`}>{meta.subfamily}</span>
+          <span className={`${styles.tag} ${styles.tagBlue}`}>{meta.style}</span>
+          {meta.weight !== null && <span className={styles.tag}>字重 {meta.weight}</span>}
+          <span className={styles.tag}>{font.format.toUpperCase()}</span>
+        </div>
+      </header>
+
+      <section>
+        <h3 className={styles.sectionTitle}>基础信息</h3>
+        <div className={styles.list}>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>家族名</span>
+            <span className={styles.rowValue}>{meta.fontFamily}</span>
+          </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>完整名称</span>
+            <span className={styles.rowValue}>{meta.fullName}</span>
+          </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>样式</span>
+            <span className={styles.rowValue}>{meta.subfamily}</span>
+          </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>版本</span>
+            <span className={styles.rowValue}>{meta.version}</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 className={styles.sectionTitle}>技术参数</h3>
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>字形总数</span>
+            <span className={styles.statValue}>{meta.numGlyphs.toLocaleString('zh-CN')}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>unitsPerEm</span>
+            <span className={styles.statValue}>{meta.unitsPerEm}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>ascender</span>
+            <span className={styles.statValue}>
+              {meta.ascender}
+              <span className={styles.statUnit}>字体单位</span>
+            </span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>descender</span>
+            <span className={styles.statValue}>
+              {meta.descender}
+              <span className={styles.statUnit}>字体单位</span>
+            </span>
+          </div>
+        </div>
+        <p className={styles.hint} style={{ marginTop: 8 }}>
+          ascender / descender 以字体设计网格（unitsPerEm）为单位。
+        </p>
+      </section>
+
+      <section>
+        <h3 className={styles.sectionTitle}>字符集覆盖概览（粗粒度）</h3>
+        <div className={styles.coverage}>
+          {meta.coverage.map((item) => (
+            <div className={styles.coverageRow} key={item.key}>
+              <span className={styles.coverageLabel}>{item.label}</span>
+              <div
+                className={styles.bar}
+                role="progressbar"
+                aria-label={`${item.label}字符集覆盖度`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(item.percent)}
+                title={`${item.covered} / ${item.total} 个码位`}
+              >
+                <span
+                  className={styles.barFill}
+                  style={{ width: `${Math.min(100, item.percent)}%` }}
+                />
+              </div>
+              <span className={styles.coverageValue}>{formatPercent(item.percent)}</span>
+            </div>
+          ))}
+        </div>
+        <p className={styles.hint} style={{ marginTop: 10 }}>
+          覆盖度按各语种的 Unicode 区块统计，仅供参考。
+        </p>
+      </section>
+    </section>
+  );
+}

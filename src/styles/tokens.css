@@ -1,0 +1,31 @@
+:root {
+  /* 色彩系统：奶油糖果风格 */
+  --bg-page: #fffbf0;
+  --bg-card: #fff9e6;
+  --bg-hover: #fff5f7;
+  --accent-primary: #ffb7c5;
+  --accent-primary-strong: #e26d92;
+  --accent-danger: #ff6b6b;
+  --accent-danger-text: #c0392b;
+  --accent-info: #87ceeb;
+  --accent-success: #98d8c8;
+  --text-primary: #5d4037;
+  --text-secondary: #8d6e63;
+  --border: #ffe0b2;
+  --shadow: rgba(255, 224, 178, 0.3);
+  --shadow-strong: rgba(255, 183, 197, 0.35);
+
+  /* 圆角与间距 */
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-input: 12px;
+  --border-width: 2px;
+  --gap-card: 16px;
+  --gap-section: 24px;
+
+  /* 字体 */
+  --font-display: 'Nunito', 'Quicksand', 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif;
+  --font-body: 'Inter', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --transition: 0.3s ease;
+}

@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { COVERAGE_SPECS, computeCoverage, formatPercent } from '../src/data/coverage';
+import {
+  containsComplexScript,
+  getPreset,
+  LANGUAGE_PRESETS,
+  MAX_FONTS,
+  MAX_TEXT_LENGTH,
+} from '../src/data/presets';
+import {
+  contrastRatio,
+  DARK_PREVIEW_BG,
+  getOverlapColors,
+  LIGHT_PREVIEW_BG,
+  normalizeHex,
+  pickTextColor,
+  resolveBgColor,
+} from '../src/engine/color';
+import { layoutCacheKey, LRUCache, PATH_CACHE_LIMIT } from '../src/engine/pathCache';
+
+describe('LRUCache / pathCache', () => {
+  it('evicts the least recently used entry', () => {
+    const cache = new LRUCache<string, number>(3);
+    cache.set('a', 1);
+    cache.set('b', 2);
+    cache.set('c', 3);
+    expect(cache.get('a')).toBe(1);
+    cache.set('d', 4);
+
+    expect(cache.has('b')).toBe(false);
+    expect(cache.has('a')).toBe(true);
+    expect(cache.has('c')).toBe(true);
+    expect(cache.has('d')).toBe(true);
+    expect(cache.size).toBe(3);
+  });
+
+  it('keeps the default limit of 50 entries', () => {
+    const cache = new LRUCache<number, number>(PATH_CACHE_LIMIT);
+    for (let i = 0; i < 80; i += 1) cache.set(i, i);
+
+    expect(PATH_CACHE_LIMIT).toBe(50);
+    expect(cache.size).toBe(50);
+    expect(cache.has(29)).toBe(false);
+    expect(cache.has(30)).toBe(true);
+    expect(cache.has(79)).toBe(true);
+  });
+
+  it('supports delete and clear', () => {
+    const cache = new LRUCache<string, number>(5);
+    cache.set('x', 1);
+    cache.set('y', 2);
+    expect(cache.delete('x')).toBe(true);
+    expect(cache.delete('x')).toBe(false);
+    cache.clear();
+    expect(cache.size).toBe(0);
+  });
+
+  it('builds cache keys from font, size, width and text', () => {
+    const base = layoutCacheKey('font1', 'Hello', 48, 400);
+    expect(base).toBe(layoutCacheKey('font1', 'Hello', 48, 400.2));
+    expect(base).not.toBe(layoutCacheKey('font2', 'Hello', 48, 400));
+    expect(base).not.toBe(layoutCacheKey('font1', 'Hello', 49, 400));
+    expect(base).not.toBe(layoutCacheKey('font1', 'Hello!', 48, 400));
+    expect(base).not.toBe(layoutCacheKey('font1', 'Hello', 48, 320));
+  });
+});
+
+describe('coverage', () => {
+  it('covers 8 language ranges', () => {
+    expect(COVERAGE_SPECS).toHaveLength(8);
+    expect(COVERAGE_SPECS.map((spec) => spec.key)).toEqual([
+      'en',
+      'digits',
+      'symbols',
+      'zh',
+      'ja',
+      'ko',
+      'ar',
+      'ru',
+    ]);
+  });
+
+  it('computes covered codepoints per language', () => {
+    const coverage = computeCoverage((cp) => cp >= 0x30 && cp <= 0x39);
+    const digits = coverage.find((item) => item.key === 'digits');
+    expect(digits).toBeDefined();
+    expect(digits?.covered).toBe(10);
+    expect(digits?.total).toBe(10);
+    expect(digits?.percent).toBe(100);
+
+    const zh = coverage.find((item) => item.key === 'zh');
+    expect(zh?.covered).toBe(0);
+    expect(zh?.percent).toBe(0);
+  });
+
+  it('formats percentages for display', () => {
+    expect(formatPercent(0)).toBe('0%');
+    expect(formatPercent(0.05)).toBe('0.05%');
+    expect(formatPercent(2.345)).toBe('2.3%');
+    expect(formatPercent(42.6)).toBe('43%');
+    expect(formatPercent(99.99)).toBe('100%');
+  });
+});
+
+describe('language presets', () => {
+  it('provides 8 presets inside the text limit', () => {
+    expect(LANGUAGE_PRESETS).toHaveLength(8);
+    expect(MAX_FONTS).toBe(4);
+    for (const preset of LANGUAGE_PRESETS) {
+      expect(preset.text.length).toBeLessThanOrEqual(MAX_TEXT_LENGTH);
+      expect(passwordLikeText(preset.text)).toBe(true);
+    }
+  });
+
+  it('returns the requested preset and falls back to English', () => {
+    expect(getPreset('zh').label).toBe('中文');
+    expect(getPreset('en').text).toBe('The quick brown fox jumps over the lazy dog');
+  });
+
+  it('detects complex scripts', () => {
+    expect(containsComplexScript('أبجد هوز')).toBe(true);
+    expect(containsComplexScript('Hello 世界')).toBe(false);
+  });
+});
+
+function passwordLikeText(text: string): boolean {
+  return text.trim().length > 0;
+}
+
+describe('colors', () => {
+  it('normalizes hex colors', () => {
+    expect(normalizeHex('#ABC')).toBe('#aabbcc');
+    expect(normalizeHex('#FFb7C5')).toBe('#ffb7c5');
+    expect(normalizeHex('not-a-color')).toBe('#ffffff');
+    expect(normalizeHex('')).toBe('#ffffff');
+  });
+
+  it('resolves preview background by mode', () => {
+    expect(resolveBgColor('light', '#000000')).toBe(LIGHT_PREVIEW_BG);
+    expect(resolveBgColor('dark', '#000000')).toBe(DARK_PREVIEW_BG);
+    expect(resolveBgColor('custom', '#FFE4EC')).toBe('#ffe4ec');
+  });
+
+  it('picks text colors with WCAG AA contrast', () => {
+    for (const background of [LIGHT_PREVIEW_BG, DARK_PREVIEW_BG, '#ffb7c5', '#87ceeb', '#5d4037', '#ffffff']) {
+      const textColor = pickTextColor(background);
+      expect(contrastRatio(textColor, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(pickTextColor(LIGHT_PREVIEW_BG)).toBe('#3e2723');
+    expect(pickTextColor(DARK_PREVIEW_BG)).toBe('#fff9e6');
+  });
+
+  it('returns 4 distinct overlap colors for any background', () => {
+    const light = getOverlapColors(LIGHT_PREVIEW_BG);
+    const dark = getOverlapColors(DARK_PREVIEW_BG);
+    expect(new Set(light).size).toBe(4);
+    expect(new Set(dark).size).toBe(4);
+    expect(light).not.toEqual(dark);
+  });
+});

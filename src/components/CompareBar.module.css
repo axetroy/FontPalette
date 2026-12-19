@@ -1,0 +1,125 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+}
+
+.segment {
+  padding: 5px 12px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.segment:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+.segmentActive {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary-strong);
+}
+
+.modeHint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.count {
+  padding: 4px 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+}
+
+.exportButton {
+  padding: 8px 16px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+  background: var(--accent-primary);
+  border: 2px solid var(--accent-primary-strong);
+  border-radius: var(--radius-control);
+  box-shadow: 0 3px 0 #f0a2b6;
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.exportButton:hover {
+  background: #ffa9ba;
+  box-shadow: 0 5px 0 #f0a2b6, 0 6px 12px var(--shadow-strong);
+  transform: translateY(-2px);
+}
+
+.exportButton:active {
+  box-shadow: 0 2px 0 #f0a2b6;
+  transform: translateY(1px);
+}
+
+.clearButton {
+  padding: 8px 16px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-danger-text);
+  background: #fff;
+  border: 2px solid var(--accent-danger);
+  border-radius: var(--radius-control);
+  transition: transform var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+.clearButton:hover {
+  background: #ffe3e3;
+  box-shadow: 0 4px 10px rgba(255, 107, 107, 0.25);
+  transform: translateY(-2px);
+}
+
+.clearButton:active {
+  transform: translateY(1px);
+}

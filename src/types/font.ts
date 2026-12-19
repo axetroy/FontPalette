@@ -1,0 +1,80 @@
+import type { Path, PathCommand } from 'opentype.js';
+
+export type LanguageKey = 'en' | 'digits' | 'symbols' | 'zh' | 'ja' | 'ko' | 'ar' | 'ru';
+export type TextPresetKey = LanguageKey | 'custom';
+export type LayoutMode = 'side' | 'row' | 'overlap';
+export type BgMode = 'light' | 'dark' | 'custom';
+export type FontFormat = 'ttf' | 'otf' | 'woff';
+
+export interface CoverageItem {
+  key: LanguageKey;
+  label: string;
+  covered: number;
+  total: number;
+  /** 覆盖度百分比，0–100 */
+  percent: number;
+}
+
+export interface FontMeta {
+  fontFamily: string;
+  subfamily: string;
+  style: string;
+  weight: number | null;
+  version: string;
+  fullName: string;
+  numGlyphs: number;
+  unitsPerEm: number;
+  ascender: number;
+  descender: number;
+  coverage: CoverageItem[];
+}
+
+export interface LoadedFont {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  format: FontFormat;
+  meta: FontMeta;
+  /** CSS Font Loading 注册后的字体族名，用于复杂文字对照 */
+  cssFamily: string | null;
+  addedAt: number;
+}
+
+export interface RecentFont {
+  fontFamily: string;
+  fileName: string;
+  fileSize: number;
+  addedAt: number;
+}
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  kind: 'info' | 'success' | 'error';
+}
+
+/** Worker 回传的、可被结构化克隆的路径数据 */
+export interface WorkerPathLine {
+  commands: PathCommand[];
+  advanceWidth: number;
+}
+
+export interface WorkerLayout {
+  lines: WorkerPathLine[];
+  ascent: number;
+  descent: number;
+  lineHeight: number;
+}
+
+/** 主线程重建后的渲染布局 */
+export interface LayoutLine {
+  path: Path;
+  advanceWidth: number;
+}
+
+export interface FontLayout {
+  lines: LayoutLine[];
+  ascent: number;
+  descent: number;
+  lineHeight: number;
+}
