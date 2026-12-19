@@ -215,7 +215,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     builtinLoadingIds: [],
     previewText: getPreset('en').text,
     activePreset: 'en',
-    fontSize: 48,
+    fontSize: 32,
     bgMode: 'light',
     customBgColor: '#ffe4ec',
     layoutMode: 'side',
