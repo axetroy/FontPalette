@@ -12,6 +12,7 @@
 .row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -32,15 +33,17 @@
 
 .labelRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 20px;
 }
 
 .label {
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;
+  line-height: 1.4;
   color: var(--text-primary);
 }
 
@@ -130,6 +133,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 42px;
 }
 
 .slider {
@@ -157,6 +161,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 42px;
 }
 
 .segmented {

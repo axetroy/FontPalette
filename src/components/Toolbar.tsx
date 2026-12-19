@@ -100,9 +100,11 @@ export function Toolbar() {
         </div>
 
         <div className={`${styles.group} ${styles.groupAuto}`}>
-          <span className={styles.label} id="bg-mode-label">
-            预览背景色
-          </span>
+          <div className={styles.labelRow}>
+            <span className={styles.label} id="bg-mode-label">
+              预览背景色
+            </span>
+          </div>
           <div className={styles.bgControls} role="group" aria-labelledby="bg-mode-label">
             <div className={styles.segmented}>
               {BG_OPTIONS.map((option) => (
