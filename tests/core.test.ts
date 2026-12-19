@@ -3,7 +3,14 @@ import path from 'node:path';
 import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_FONTS, getBuiltinFont } from '../src/data/builtinFonts';
-import { COVERAGE_SPECS, computeCoverage, formatPercent } from '../src/data/coverage';
+import {
+  COVERAGE_SPECS,
+  computeCoverage,
+  formatPercent,
+  SUPPORT_THRESHOLD,
+  supportLabel,
+  supportedLabels,
+} from '../src/data/coverage';
 import { ensureFontRenderable } from '../src/engine/fontShaping';
 import {
   containsComplexScript,
@@ -92,10 +99,36 @@ describe('coverage', () => {
     expect(digits?.covered).toBe(10);
     expect(digits?.total).toBe(10);
     expect(digits?.percent).toBe(100);
+    expect(digits?.status).toBe('full');
 
     const zh = coverage.find((item) => item.key === 'zh');
     expect(zh?.covered).toBe(0);
     expect(zh?.percent).toBe(0);
+    expect(zh?.status).toBe('none');
+  });
+
+  it('detects language support status', () => {
+    // 只有 ASCII 字符的字体：英/数字/符号支持，其他语言不支持
+    const ascii = computeCoverage((cp) => cp >= 0x20 && cp <= 0x7e);
+    expect(supportLabel('full')).toBe('支持');
+    expect(supportLabel('partial')).toBe('部分支持');
+    expect(supportLabel('none')).toBe('不支持');
+    expect(supportedLabels(ascii)).toEqual(['英文', '数字', '符号']);
+    expect(ascii.find((item) => item.key === 'zh')?.status).toBe('none');
+    expect(ascii.find((item) => item.key === 'ru')?.status).toBe('none');
+
+    // 只包含一半数字样本：部分支持
+    const halfDigits = computeCoverage((cp) => cp >= 0x30 && cp <= 0x34);
+    const digits = halfDigits.find((item) => item.key === 'digits');
+    expect(digits?.covered).toBe(5);
+    expect(digits?.percent).toBe(50);
+    expect(digits?.status).toBe('partial');
+    expect(SUPPORT_THRESHOLD).toBe(90);
+
+    // 西里尔字母：俄文支持
+    const cyrillic = computeCoverage((cp) => (cp >= 0x0410 && cp <= 0x044f) || cp === 0x0401 || cp === 0x0451);
+    expect(cyrillic.find((item) => item.key === 'ru')?.status).toBe('full');
+    expect(supportedLabels(cyrillic)).toEqual(['俄文']);
   });
 
   it('formats percentages for display', () => {

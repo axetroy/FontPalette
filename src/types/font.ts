@@ -1,6 +1,8 @@
 import type { Path, PathCommand } from 'opentype.js';
 
 export type LanguageKey = 'en' | 'digits' | 'symbols' | 'zh' | 'ja' | 'ko' | 'ar' | 'ru';
+/** full：支持该语言；partial：包含部分基础字符；none：不包含 */
+export type LanguageSupport = 'full' | 'partial' | 'none';
 export type TextPresetKey = LanguageKey | 'custom';
 export type LayoutMode = 'side' | 'row' | 'overlap';
 export type BgMode = 'light' | 'dark' | 'custom';
@@ -11,8 +13,9 @@ export interface CoverageItem {
   label: string;
   covered: number;
   total: number;
-  /** 覆盖度百分比，0–100 */
+  /** 样本覆盖率百分比，0–100 */
   percent: number;
+  status: LanguageSupport;
 }
 
 export interface FontMeta {

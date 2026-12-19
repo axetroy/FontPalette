@@ -1,13 +1,24 @@
-import { formatPercent } from '../data/coverage';
-import type { LoadedFont } from '../types/font';
+import {
+  formatPercent,
+  supportLabel,
+  supportedLabels,
+} from '../data/coverage';
+import type { LanguageSupport, LoadedFont } from '../types/font';
 import styles from './PropertyPanel.module.css';
 
 interface PropertyPanelProps {
   font: LoadedFont;
 }
 
+const BADGE_CLASS: Record<LanguageSupport, string> = {
+  full: styles.badgeFull,
+  partial: styles.badgePartial,
+  none: styles.badgeNone,
+};
+
 export function PropertyPanel({ font }: PropertyPanelProps) {
   const { meta } = font;
+  const supported = supportedLabels(meta.coverage);
 
   return (
     <section className={styles.panel} aria-label="字体属性面板">
@@ -76,11 +87,30 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
       </section>
 
       <section>
-        <h3 className={styles.sectionTitle}>字符集覆盖概览（粗粒度）</h3>
+        <h3 className={styles.sectionTitle}>语言包含检测</h3>
+        <p className={styles.summary}>
+          {supported.length > 0 ? (
+            <>
+              已包含 {supported.length} 种语言：<strong>{supported.join('、')}</strong>
+            </>
+          ) : (
+            '未检测到常见语言的基础字符'
+          )}
+        </p>
         <div className={styles.coverage}>
           {meta.coverage.map((item) => (
-            <div className={styles.coverageRow} key={item.key}>
+            <div
+              className={styles.coverageRow}
+              key={item.key}
+              title={`${item.covered} / ${item.total} 个样本字符`}
+            >
               <span className={styles.coverageLabel}>{item.label}</span>
+              <span
+                className={`${styles.badge} ${BADGE_CLASS[item.status]}`}
+                aria-label={`${item.label}：${supportLabel(item.status)}`}
+              >
+                {supportLabel(item.status)}
+              </span>
               <div
                 className={styles.bar}
                 role="progressbar"
@@ -88,7 +118,6 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(item.percent)}
-                title={`${item.covered} / ${item.total} 个码位`}
               >
                 <span
                   className={styles.barFill}
@@ -100,7 +129,7 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
           ))}
         </div>
         <p className={styles.hint} style={{ marginTop: 10 }}>
-          覆盖度按各语种的 Unicode 区块统计，仅供参考。
+          按各语言的基础字符样本判断：样本覆盖 90% 以上记为“支持”，只覆盖一部分记为“部分支持”。
         </p>
       </section>
     </section>

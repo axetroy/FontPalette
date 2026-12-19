@@ -1,50 +1,105 @@
-import type { CoverageItem, LanguageKey } from '../types/font';
+import type { CoverageItem, LanguageKey, LanguageSupport } from '../types/font';
 
 export interface CoverageSpec {
   key: LanguageKey;
   label: string;
-  ranges: ReadonlyArray<readonly [number, number]>;
+  /** 判断该语言是否被包含的基础字符样本 */
+  sample: string;
+  note: string;
 }
 
-/** 按语种粗粒度统计字符集覆盖，区间均为闭区间 */
+const HIRAGANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+const KATAKANA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+
 export const COVERAGE_SPECS: CoverageSpec[] = [
-  { key: 'en', label: '英文', ranges: [[0x0020, 0x007e]] },
-  { key: 'digits', label: '数字', ranges: [[0x0030, 0x0039]] },
+  {
+    key: 'en',
+    label: '英文',
+    sample: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+    note: '52 个大小写英文字母',
+  },
+  {
+    key: 'digits',
+    label: '数字',
+    sample: '0123456789',
+    note: '10 个阿拉伯数字',
+  },
   {
     key: 'symbols',
     label: '符号',
-    ranges: [
-      [0x0021, 0x002f],
-      [0x003a, 0x0040],
-      [0x005b, 0x0060],
-      [0x007b, 0x007e],
-    ],
+    sample: `!@#$%^&*()_+-=[]{}|;:'",.<>?/~`,
+    note: '常用标点与符号',
   },
-  { key: 'zh', label: '中文', ranges: [[0x4e00, 0x9fff]] },
-  { key: 'ja', label: '日文', ranges: [[0x3040, 0x30ff]] },
-  { key: 'ko', label: '韩文', ranges: [[0xac00, 0xd7a3]] },
-  { key: 'ar', label: '阿拉伯文', ranges: [[0x0600, 0x06ff]] },
-  { key: 'ru', label: '俄文', ranges: [[0x0400, 0x04ff]] },
+  {
+    key: 'zh',
+    label: '中文',
+    sample:
+      '的一是不了人我在有他这为之大来以个中上们到说国和地也子时道出而要于就下得可你年生自会那后能对着事其里所去行过家十用发天如然作方成者多日都三小军二无同么经法当起与好看学进种将还分此心前面又定见只主没公从',
+    note: '常用简体汉字样本',
+  },
+  {
+    key: 'ja',
+    label: '日文',
+    sample: `${HIRAGANA}${KATAKANA}`,
+    note: '平假名与片假名',
+  },
+  {
+    key: 'ko',
+    label: '韩文',
+    sample:
+      '가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후그느드르므브스으즈츠크트프흐기니디리미비시이지치키티피히',
+    note: '常用韩文音节样本',
+  },
+  {
+    key: 'ar',
+    label: '阿拉伯文',
+    sample: 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي',
+    note: '28 个阿拉伯字母',
+  },
+  {
+    key: 'ru',
+    label: '俄文',
+    sample: 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя',
+    note: '33 个俄文字母（大小写）',
+  },
 ];
+
+/** 样本覆盖率达到该百分比时，判定为“支持”该语言 */
+export const SUPPORT_THRESHOLD = 90;
 
 export function computeCoverage(hasCodepoint: (codepoint: number) => boolean): CoverageItem[] {
   return COVERAGE_SPECS.map((spec) => {
-    let total = 0;
+    const chars = Array.from(new Set(Array.from(spec.sample)));
     let covered = 0;
-    for (const [start, end] of spec.ranges) {
-      for (let cp = start; cp <= end; cp += 1) {
-        total += 1;
-        if (hasCodepoint(cp)) covered += 1;
-      }
+    for (const ch of chars) {
+      const codepoint = ch.codePointAt(0);
+      if (codepoint !== undefined && hasCodepoint(codepoint)) covered += 1;
     }
+    const total = chars.length;
+    const percent = total === 0 ? 0 : (covered / total) * 100;
+
+    let status: LanguageSupport = 'none';
+    if (covered > 0) status = percent >= SUPPORT_THRESHOLD ? 'full' : 'partial';
+
     return {
       key: spec.key,
       label: spec.label,
       covered,
       total,
-      percent: total === 0 ? 0 : (covered / total) * 100,
+      percent,
+      status,
     };
   });
+}
+
+export function supportLabel(status: LanguageSupport): string {
+  if (status === 'full') return '支持';
+  if (status === 'partial') return '部分支持';
+  return '不支持';
+}
+
+export function supportedLabels(coverage: CoverageItem[]): string[] {
+  return coverage.filter((item) => item.status === 'full').map((item) => item.label);
 }
 
 export function formatPercent(percent: number): string {
