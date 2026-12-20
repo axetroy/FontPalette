@@ -11,6 +11,7 @@ import { CompareBar } from './components/CompareBar';
 import { EmptyState } from './components/EmptyState';
 import { FontCard } from './components/FontCard';
 import { Toast } from './components/Toast';
+import { PwaUpdater } from './components/PwaUpdater';
 import { Toolbar } from './components/Toolbar';
 import { UploadZone } from './components/UploadZone';
 import { MAX_FONTS } from './data/presets';
@@ -242,6 +243,7 @@ export default function App() {
       </main>
 
       <Toast />
+      <PwaUpdater />
     </div>
   );
 }
