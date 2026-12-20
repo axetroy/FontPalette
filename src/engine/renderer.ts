@@ -128,7 +128,7 @@ export function drawTextLayout(
         if (missing.has(ch)) {
           ctx.strokeStyle = color;
           ctx.lineWidth = 1;
-          ctx.strokeRect(x - 0.5, baseline - boxHeight - 0.5, boxWidth + 1, boxHeight + 1);
+          ctx.strokeRect(x, baseline - boxHeight, boxWidth, boxHeight);
           x += boxWidth;
         } else {
           ctx.fillText(ch, x, baseline);
