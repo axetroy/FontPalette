@@ -33,8 +33,10 @@
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 4px 0 0;
   list-style: none;
+  max-height: 312px;
+  overflow-y: auto;
 }
 
 .item {
