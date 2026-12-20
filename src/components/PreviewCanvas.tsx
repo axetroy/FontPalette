@@ -148,7 +148,10 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
           <button
             type="button"
             className={styles.propertyButton}
-            onClick={() => useFontStore.getState().selectFont(font.id)}
+            onClick={() => {
+              useFontStore.getState().selectFont(font.id);
+              window.dispatchEvent(new CustomEvent('fontpalette:show-properties'));
+            }}
             aria-label={`查看 ${font.meta.fontFamily} 的属性`}
           >
             属性

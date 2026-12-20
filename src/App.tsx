@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BuiltinFonts } from './components/BuiltinFonts';
 import { SystemFonts } from './components/SystemFonts';
 import { CartoonA } from './components/CartoonA';
@@ -21,6 +21,20 @@ export default function App() {
   );
   const hasFonts = fonts.length > 0;
   const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system'>('upload');
+  const [highlightProps, setHighlightProps] = useState(false);
+  const propertyPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = () => {
+      window.setTimeout(() => {
+        propertyPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+      setHighlightProps(true);
+      window.setTimeout(() => setHighlightProps(false), 1200);
+    };
+    window.addEventListener('fontpalette:show-properties', handler);
+    return () => window.removeEventListener('fontpalette:show-properties', handler);
+  }, []);
 
   return (
     <div className={styles.app}>
@@ -108,7 +122,15 @@ export default function App() {
               <Toolbar />
               <CompareBar />
               <PreviewCanvas />
-              {selectedFont && <PropertyPanel font={selectedFont} />}
+              {selectedFont && (
+                <div
+                  id="property-panel"
+                  ref={propertyPanelRef}
+                  className={`${styles.propertyPanelWrap} ${highlightProps ? styles.propertyPanelHighlight : ''}`}
+                >
+                  <PropertyPanel font={selectedFont} />
+                </div>
+              )}
             </>
           ) : (
             <EmptyState />
