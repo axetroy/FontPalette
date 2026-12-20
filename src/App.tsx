@@ -29,7 +29,20 @@ export default function App() {
   const hasFonts = fonts.length > 0;
   const { t, lang, langPref, setLangPref } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
+  const [langActiveIndex, setLangActiveIndex] = useState(0);
   const langRef = useRef<HTMLDivElement>(null);
+  const langOptions: Array<{ value: UiLangPref; label: string }> = [
+    { value: 'system', label: t('toolbar.languageSystem') },
+    { value: 'zh', label: '中文' },
+    { value: 'en', label: 'English' },
+  ];
+  const openLangMenu = (index?: number) => {
+    const fallback = langOptions.findIndex((option) => option.value === langPref);
+    setLangActiveIndex(index ?? (fallback >= 0 ? fallback : 0));
+    setLangOpen(true);
+  };
+  const langButtonRef = useRef<HTMLButtonElement>(null);
+  const langOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   useEffect(() => {
     if (!langOpen) return;
     const onDown = (event: MouseEvent) => {
@@ -38,7 +51,10 @@ export default function App() {
       }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLangOpen(false);
+      if (event.key === 'Escape') {
+        setLangOpen(false);
+        langButtonRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -47,11 +63,14 @@ export default function App() {
       document.removeEventListener('keydown', onKey);
     };
   }, [langOpen]);
-  const langOptions: Array<{ value: UiLangPref; label: string }> = [
-    { value: 'system', label: t('toolbar.languageSystem') },
-    { value: 'zh', label: '中文' },
-    { value: 'en', label: 'English' },
-  ];
+
+    useEffect(() => {
+    if (!langOpen) return;
+    window.requestAnimationFrame(() => {
+      langOptionRefs.current[langActiveIndex]?.focus();
+    });
+  }, [langOpen, langActiveIndex]);
+
   const currentLangLabel = langOptions.find((option) => option.value === langPref)?.label ?? '';
   const updatedTime = new Date(__GIT_UPDATED_AT__).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en', {
     year: 'numeric',
@@ -160,11 +179,26 @@ export default function App() {
           <div className={styles.langControl} ref={langRef}>
             <button
               type="button"
+              ref={langButtonRef}
               className={styles.langButton}
               aria-label={t('toolbar.language')}
               aria-haspopup="listbox"
+              aria-controls="language-menu"
               aria-expanded={langOpen}
-              onClick={() => setLangOpen((open) => !open)}
+              onClick={() => {
+                if (langOpen) setLangOpen(false);
+                else openLangMenu();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  if (!langOpen) openLangMenu();
+                  else langOptionRefs.current[langActiveIndex]?.focus();
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  if (!langOpen) openLangMenu(langOptions.length - 1);
+                }
+              }}
             >
               <span className={styles.langIcon} aria-hidden="true">
                 A
@@ -173,18 +207,67 @@ export default function App() {
               <span className={styles.langChevron} aria-hidden="true" />
             </button>
             {langOpen && (
-              <ul className={styles.langMenu} role="listbox" aria-label={t('toolbar.language')}>
-                {langOptions.map((option) => (
+              <ul
+                id="language-menu"
+                className={styles.langMenu}
+                role="listbox"
+                aria-label={t('toolbar.language')}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setLangActiveIndex((index) => {
+                      const next = (index + 1) % langOptions.length;
+                      langOptionRefs.current[next]?.focus();
+                      return next;
+                    });
+                  } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setLangActiveIndex((index) => {
+                      const next = (index - 1 + langOptions.length) % langOptions.length;
+                      langOptionRefs.current[next]?.focus();
+                      return next;
+                    });
+                  } else if (event.key === 'Home') {
+                    event.preventDefault();
+                    setLangActiveIndex(0);
+                    langOptionRefs.current[0]?.focus();
+                  } else if (event.key === 'End') {
+                    event.preventDefault();
+                    const last = langOptions.length - 1;
+                    setLangActiveIndex(last);
+                    langOptionRefs.current[last]?.focus();
+                  } else if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    const option = langOptions[langActiveIndex];
+                    if (option) {
+                      setLangPref(option.value);
+                      setLangOpen(false);
+                      langButtonRef.current?.focus();
+                    }
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setLangOpen(false);
+                    langButtonRef.current?.focus();
+                  }
+                }}
+              >
+                {langOptions.map((option, index) => (
                   <li key={option.value}>
                     <button
                       type="button"
+                      ref={(node) => {
+                        langOptionRefs.current[index] = node;
+                      }}
                       role="option"
+                      tabIndex={index === langActiveIndex ? 0 : -1}
                       aria-selected={option.value === langPref}
                       className={`${styles.langOption} ${option.value === langPref ? styles.langOptionActive : ''}`}
                       onClick={() => {
                         setLangPref(option.value);
                         setLangOpen(false);
+                        langButtonRef.current?.focus();
                       }}
+                      onFocus={() => setLangActiveIndex(index)}
                     >
                       {option.label}
                     </button>
