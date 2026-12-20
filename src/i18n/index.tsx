@@ -53,22 +53,21 @@ function interpolate(str: string, params?: Record<string, string | number>): str
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [langPref, setLangPrefState] = useState<UiLangPref>(() => loadSavedPref());
-  const [lang, setLangState] = useState<UiLang>(() => resolvePref(loadSavedPref()));
-
-  useEffect(() => {
-    const next = resolvePref(langPref);
-    setLangState(next);
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
-    }
-  }, [langPref]);
+  const [systemLang, setSystemLang] = useState<UiLang>(() => detectSystemLang());
+  const lang: UiLang = langPref === 'system' ? systemLang : langPref;
 
   useEffect(() => {
     if (langPref !== 'system') return;
-    const handler = () => setLangState(detectSystemLang());
+    const handler = () => setSystemLang(detectSystemLang());
     window.addEventListener('languagechange', handler);
     return () => window.removeEventListener('languagechange', handler);
   }, [langPref]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    }
+  }, [lang]);
 
   const setLangPref = useCallback((l: UiLangPref) => {
     setLangPrefState(l);
