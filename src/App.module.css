@@ -190,7 +190,7 @@
 }
 
 .propertyPanelHighlight {
-  animation: propertyPanelFlash 2.8s ease;
+  animation: propertyPanelFlash 2.5s ease;
 }
 
 @keyframes propertyPanelFlash {
