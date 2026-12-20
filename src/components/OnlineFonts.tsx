@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { MAX_FONTS } from '../data/presets';
 import { ONLINE_FONTS } from '../data/onlineFonts';
 import { useFontStore } from '../store/useFontStore';
-import styles from './BuiltinFonts.module.css';
+import styles from './SystemFonts.module.css';
 
 export function OnlineFonts() {
   const fonts = useFontStore((state) => state.fonts);
