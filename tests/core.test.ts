@@ -211,6 +211,25 @@ describe('builtin fonts', () => {
   });
 });
 
+describe('recent fonts', () => {
+  const entry = (fontFamily: string, addedAt: number) => ({
+    fontFamily,
+    fileName: `${fontFamily}.ttf`,
+    fileSize: 1024,
+    addedAt,
+  });
+
+  it('removes one entry and clears all entries', () => {
+    useFontStore.setState({ recent: [entry('Alpha', 1), entry('Beta', 2)] });
+
+    useFontStore.getState().removeRecent(entry('Alpha', 1));
+    expect(useFontStore.getState().recent.map((item) => item.fontFamily)).toEqual(['Beta']);
+
+    useFontStore.getState().clearRecent();
+    expect(useFontStore.getState().recent).toEqual([]);
+  });
+});
+
 describe('render mode', () => {
   it('switches between canvas and css rendering', () => {
     const store = useFontStore.getState();

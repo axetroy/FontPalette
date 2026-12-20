@@ -113,10 +113,33 @@
   margin-top: 14px;
 }
 
+.recentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .recentTitle {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+.clearRecent {
+  flex-shrink: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.clearRecent:hover {
+  color: var(--accent-danger-text);
 }
 
 .recentList {
@@ -153,4 +176,26 @@
 .recentMeta {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.removeRecent {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.removeRecent:hover {
+  color: var(--accent-danger-text);
+  background: var(--bg-hover);
 }

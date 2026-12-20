@@ -141,6 +141,8 @@ export interface FontState {
   setCustomBgColor: (color: string) => void;
   setLayoutMode: (mode: LayoutMode) => void;
   setRenderMode: (mode: RenderMode) => void;
+  removeRecent: (entry: RecentFont) => void;
+  clearRecent: () => void;
   pushToast: (message: string, kind?: ToastItem['kind']) => void;
   dismissToast: (id: string) => void;
 }
@@ -350,6 +352,24 @@ export const useFontStore = create<FontState>()((set, get) => {
     setLayoutMode: (mode) => set({ layoutMode: mode }),
 
     setRenderMode: (mode) => set({ renderMode: mode }),
+
+    removeRecent: (entry) => {
+      const recent = get().recent.filter(
+        (item) =>
+          !(
+            item.fontFamily === entry.fontFamily &&
+            item.fileName === entry.fileName &&
+            item.addedAt === entry.addedAt
+          ),
+      );
+      set({ recent });
+      saveRecent(recent);
+    },
+
+    clearRecent: () => {
+      set({ recent: [] });
+      saveRecent([]);
+    },
 
     pushToast: (message, kind = 'info') => {
       toastSeq += 1;

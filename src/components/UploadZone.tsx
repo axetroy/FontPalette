@@ -43,6 +43,8 @@ export function UploadZone() {
   const fontCount = useFontStore((state) => state.fonts.length);
   const loadingCount = useFontStore((state) => state.loadingCount);
   const recent = useFontStore((state) => state.recent);
+  const removeRecent = useFontStore((state) => state.removeRecent);
+  const clearRecent = useFontStore((state) => state.clearRecent);
 
   const full = fontCount + loadingCount >= MAX_FONTS;
 
@@ -116,7 +118,17 @@ export function UploadZone() {
 
       {recent.length > 0 && (
         <div className={styles.recent}>
-          <p className={styles.recentTitle}>最近使用（仅记录元信息，不含字体文件）</p>
+          <div className={styles.recentHead}>
+            <p className={styles.recentTitle}>最近使用（仅记录元信息，不含字体文件）</p>
+            <button
+              type="button"
+              className={styles.clearRecent}
+              onClick={clearRecent}
+              aria-label="清空最近使用记录"
+            >
+              清空
+            </button>
+          </div>
           <ul className={styles.recentList}>
             {recent.map((item) => (
               <li
@@ -129,6 +141,15 @@ export function UploadZone() {
                 <span className={styles.recentMeta}>
                   {formatFileSize(item.fileSize)} · {formatTime(item.addedAt)}
                 </span>
+                <button
+                  type="button"
+                  className={styles.removeRecent}
+                  onClick={() => removeRecent(item)}
+                  aria-label={`删除最近使用记录 「${item.fontFamily}」`}
+                  title="删除这条记录"
+                >
+                  ×
+                </button>
               </li>
             ))}
           </ul>
