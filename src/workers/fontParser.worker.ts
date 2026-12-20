@@ -49,8 +49,14 @@ function readMeta(font: opentype.Font): FontMeta {
   const version = readName(names, 'version') || '—';
   const fullName = readName(names, 'fullName') || fontFamily;
 
-  const os2 = (font.tables as unknown as Record<string, { usWeightClass?: number } | undefined>).os2;
+  const os2 = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).os2;
+  const post = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).post;
   const weight = typeof os2?.usWeightClass === 'number' ? os2.usWeightClass : null;
+
+  const num = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const str = (value: unknown): string | null =>
+    typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 
   let style = 'Regular';
   if (/italic|oblique/i.test(subfamily)) style = 'Italic';
@@ -77,6 +83,24 @@ function readMeta(font: opentype.Font): FontMeta {
     descender: font.descender,
     coverage,
     charRanges: buildCharRanges(glyphIndexMap),
+    italicAngle: num(post?.italicAngle),
+    xHeight: num(os2?.sxHeight),
+    capHeight: num(os2?.sCapHeight),
+    underlinePosition: num(post?.underlinePosition),
+    underlineThickness: num(post?.underlineThickness),
+    strikethroughPosition: num(os2?.yStrikeoutPosition),
+    strikethroughThickness: num(os2?.yStrikeoutSize),
+    typoAscender: num(os2?.sTypoAscender),
+    typoDescender: num(os2?.sTypoDescender),
+    typoLineGap: num(os2?.sTypoLineGap),
+    winAscent: num(os2?.usWinAscent),
+    winDescent: num(os2?.usWinDescent),
+    widthClass: num(os2?.usWidthClass),
+    vendorId: str(os2?.achVendID),
+    copyright: str(readName(names, 'copyright')),
+    designer: str(readName(names, 'designer')),
+    manufacturer: str(readName(names, 'manufacturer')),
+    license: str(readName(names, 'license')),
   };
 }
 

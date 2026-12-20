@@ -32,6 +32,25 @@ export interface FontMeta {
   ascender: number;
   descender: number;
   coverage: CoverageItem[];
+  /** 扩展度量（可能为空，取决于字体表是否存在） */
+  italicAngle: number | null;
+  xHeight: number | null;
+  capHeight: number | null;
+  underlinePosition: number | null;
+  underlineThickness: number | null;
+  strikethroughPosition: number | null;
+  strikethroughThickness: number | null;
+  typoAscender: number | null;
+  typoDescender: number | null;
+  typoLineGap: number | null;
+  winAscent: number | null;
+  winDescent: number | null;
+  widthClass: number | null;
+  vendorId: string | null;
+  copyright: string | null;
+  designer: string | null;
+  manufacturer: string | null;
+  license: string | null;
   /** 字体实际覆盖的 Unicode 码位区间（已合并相邻码位），用于判断当前文字是否会回退 */
   charRanges: Array<[number, number]>;
 }

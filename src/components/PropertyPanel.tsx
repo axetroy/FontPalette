@@ -103,6 +103,100 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
       </section>
 
       <section>
+        <h3 className={styles.sectionTitle}>扩展参数</h3>
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>斜体角度</span>
+            <span className={styles.statValue}>{meta.italicAngle ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>x 高度</span>
+            <span className={styles.statValue}>{meta.xHeight ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>大写高度</span>
+            <span className={styles.statValue}>{meta.capHeight ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>下划线位置</span>
+            <span className={styles.statValue}>{meta.underlinePosition ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>下划线粗细</span>
+            <span className={styles.statValue}>{meta.underlineThickness ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>删除线位置</span>
+            <span className={styles.statValue}>{meta.strikethroughPosition ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>删除线粗细</span>
+            <span className={styles.statValue}>{meta.strikethroughThickness ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>typo ascender</span>
+            <span className={styles.statValue}>{meta.typoAscender ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>typo descender</span>
+            <span className={styles.statValue}>{meta.typoDescender ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>typo line gap</span>
+            <span className={styles.statValue}>{meta.typoLineGap ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>win ascent</span>
+            <span className={styles.statValue}>{meta.winAscent ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>win descent</span>
+            <span className={styles.statValue}>{meta.winDescent ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>宽度类别</span>
+            <span className={styles.statValue}>{meta.widthClass ?? '—'}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>厂商 ID</span>
+            <span className={styles.statValue}>{meta.vendorId ?? '—'}</span>
+          </div>
+        </div>
+      </section>
+
+      {(meta.copyright || meta.designer || meta.manufacturer || meta.license) && (
+        <section>
+          <h3 className={styles.sectionTitle}>作者与版权</h3>
+          <div className={styles.list}>
+            {meta.manufacturer && (
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>厂商</span>
+                <span className={styles.rowValue}>{meta.manufacturer}</span>
+              </div>
+            )}
+            {meta.designer && (
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>设计师</span>
+                <span className={styles.rowValue}>{meta.designer}</span>
+              </div>
+            )}
+            {meta.copyright && (
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>版权</span>
+                <span className={styles.rowValue}>{meta.copyright}</span>
+              </div>
+            )}
+            {meta.license && (
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>许可</span>
+                <span className={styles.rowValue}>{meta.license}</span>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section>
         <h3 className={styles.sectionTitle}>语言包含检测</h3>
         <p className={styles.summary}>
           {supported.length > 0 ? (
