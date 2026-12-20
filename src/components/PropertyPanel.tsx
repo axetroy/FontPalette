@@ -42,14 +42,6 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
           {meta.weight !== null && <span className={styles.tag}>{t('property.weight', { w: meta.weight })}</span>}
           <span className={styles.tag}>{font.format.toUpperCase()}</span>
         </div>
-        <button
-          type="button"
-          className={styles.detailsToggle}
-          onClick={() => (pageFontApplied ? setPageFont(null) : setPageFont(font.id))}
-          aria-pressed={pageFontApplied}
-        >
-          {pageFontApplied ? t('property.resetPageFont') : t('property.applyToPage')}
-        </button>
       </header>
 
       <section>
@@ -77,6 +69,17 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
               <span className={styles.rowValue}>{meta.copyright}</span>
             </div>
           )}
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>{t('property.applyToPage')}</span>
+            <button
+              type="button"
+              className={styles.detailsToggle}
+              onClick={() => (pageFontApplied ? setPageFont(null) : setPageFont(font.id))}
+              aria-pressed={pageFontApplied}
+            >
+              {pageFontApplied ? t('property.resetPageFont') : t('property.applyToPageAction')}
+            </button>
+          </div>
           <div className={styles.row}>
             <span className={styles.rowLabel}>{t('property.fileName')}</span>
             <span className={styles.rowValue}>{font.fileName}</span>

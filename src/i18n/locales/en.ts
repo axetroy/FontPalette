@@ -191,6 +191,7 @@ export const en: Locale = {
     kerningPairs: 'Kerning pairs',
     unitsHint: 'ascender / descender are in font design units (unitsPerEm).',
     applyToPage: 'Apply to current page',
+    applyToPageAction: 'Apply',
     resetPageFont: 'Reset page font',
     coverageAria: '{lang} character set coverage',
     status: { full: 'Supported', partial: 'Partial', none: 'Not supported' },

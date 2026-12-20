@@ -189,6 +189,7 @@ export const zh = {
     kerningPairs: 'Kerning 对数量',
     unitsHint: 'ascender / descender 以字体设计网格（unitsPerEm）为单位。',
     applyToPage: '应用到当前页面',
+    applyToPageAction: '应用',
     resetPageFont: '恢复默认字体',
     coverageAria: '{lang}字符集覆盖度',
     status: { full: '支持', partial: '部分支持', none: '不支持' },
