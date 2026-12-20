@@ -69,7 +69,6 @@
 .canvas {
   display: block;
   width: 100%;
-  animation: fadeIn 0.1s ease;
 }
 
 .cssSurface {
@@ -134,14 +133,6 @@
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
 @media (max-width: 1279px) {
   .grid[data-count='3'],

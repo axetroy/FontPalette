@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
 import { getOverlapColors, pickTextColor, resolveBgColor } from '../engine/color';
 import { drawFontPanel, drawOverlapPanel, type PreviewParams } from '../engine/renderer';
 import {
@@ -104,8 +104,13 @@ interface PanelProps {
 function FontPanel({ font, params, renderMode }: PanelProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // 在绘制前就按共享排版确定画布高度，避免切换渲染方式时出现高度闪烁
+  const maxWidth = Math.max(width - PADDING_X * 2, 40);
+  const browserLayout =
+    font.cssFamily && width > 0 ? layoutText(font, params.text, params.fontSize, maxWidth) : null;
+  const canvasHeight = browserLayout ? singlePanelHeight(browserLayout) : undefined;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
@@ -128,6 +133,7 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
           <canvas
             ref={canvasRef}
             className={styles.canvas}
+            style={canvasHeight !== undefined ? { height: `${canvasHeight}px` } : undefined}
             data-preview-canvas
             data-preview-label={`${font.meta.fontFamily} · ${font.meta.subfamily}`}
             role="img"
@@ -149,7 +155,7 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
@@ -158,10 +164,10 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
 
   const colors = getOverlapColors(params.bgColor);
   const maxWidth = Math.max(width - PADDING_X * 2, 40);
-  const overlap =
-    renderMode === 'css' && width > 0
-      ? layoutOverlap(fonts, params.text, params.fontSize, maxWidth)
-      : null;
+  const overlapLayout =
+    width > 0 ? layoutOverlap(fonts, params.text, params.fontSize, maxWidth) : null;
+  const overlap = renderMode === 'css' ? overlapLayout : null;
+  const canvasHeight = overlapLayout?.height;
 
   return (
     <article className={styles.panel} aria-label="重叠对比预览">
@@ -213,6 +219,7 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
           <canvas
             ref={canvasRef}
             className={styles.canvas}
+            style={canvasHeight !== undefined ? { height: `${canvasHeight}px` } : undefined}
             data-preview-canvas
             data-preview-label={`重叠对比 · ${fonts.map((font) => font.meta.fontFamily).join(' / ')}`}
             role="img"
