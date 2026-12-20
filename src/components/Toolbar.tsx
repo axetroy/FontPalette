@@ -1,15 +1,16 @@
 import { LANGUAGE_PRESETS, MAX_TEXT_LENGTH } from '../data/presets';
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import type { BgMode } from '../types/font';
 import styles from './Toolbar.module.css';
 
-const BG_OPTIONS: Array<{ value: BgMode; label: string }> = [
-  { value: 'light', label: '浅色' },
-  { value: 'dark', label: '深色' },
-  { value: 'custom', label: '自定义' },
-];
-
 export function Toolbar() {
+  const { t, lang, setLang } = useI18n();
+  const BG_OPTIONS: Array<{ value: BgMode; label: string }> = [
+    { value: 'light', label: t('toolbar.bgLight') },
+    { value: 'dark', label: t('toolbar.bgDark') },
+    { value: 'custom', label: t('toolbar.bgCustom') },
+  ];
   const previewText = useFontStore((state) => state.previewText);
   const activePreset = useFontStore((state) => state.activePreset);
   const fontSize = useFontStore((state) => state.fontSize);
@@ -25,8 +26,8 @@ export function Toolbar() {
     <section className={styles.toolbar} aria-label="预览设置">
       <div className={styles.group}>
         <div className={styles.labelRow}>
-          <span className={styles.label}>语种预设</span>
-          <span className={styles.subLabel}>点击切换预设文本</span>
+          <span className={styles.label}>{t('toolbar.presets')}</span>
+          <span className={styles.subLabel}>{t('toolbar.presetsHint')}</span>
         </div>
         <div className={styles.tabs} role="group" aria-label="语种预设">
           {LANGUAGE_PRESETS.map((preset) => (
@@ -37,7 +38,7 @@ export function Toolbar() {
               aria-pressed={activePreset === preset.key}
               onClick={() => applyPreset(preset.key)}
             >
-              {preset.label}
+              {t(`languageLabels.${preset.key}`)}
             </button>
           ))}
         </div>
@@ -45,11 +46,11 @@ export function Toolbar() {
 
       <div className={styles.group}>
         <div className={styles.labelRow}>
-          <label className={styles.label} htmlFor="preview-text">
-            预览文本
+                      <label className={styles.label} htmlFor="preview-text">
+            {t('toolbar.previewText')}
           </label>
           <span className={styles.subLabel}>
-            {previewText.length}/{MAX_TEXT_LENGTH} 字符（最多 {MAX_TEXT_LENGTH} 字符）
+            {t('toolbar.previewTextHint', { count: previewText.length, max: MAX_TEXT_LENGTH })}
           </span>
         </div>
         <div className={styles.inputWrap}>
@@ -60,19 +61,43 @@ export function Toolbar() {
             maxLength={MAX_TEXT_LENGTH}
             rows={2}
             spellCheck={false}
-            placeholder="输入要预览的文字…"
+            placeholder={t('toolbar.placeholder')}
             onChange={(event) => setPreviewText(event.target.value)}
           />
+        </div>
+      </div>
+
+      <div className={styles.group}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{t('toolbar.language')}</span>
+        </div>
+        <div className={styles.segmented} role="group" aria-label={t('toolbar.language')}>
+          <button
+            type="button"
+            className={`${styles.segment} ${lang === 'zh' ? styles.segmentActive : ''}`}
+            aria-pressed={lang === 'zh'}
+            onClick={() => setLang('zh')}
+          >
+            中文
+          </button>
+          <button
+            type="button"
+            className={`${styles.segment} ${lang === 'en' ? styles.segmentActive : ''}`}
+            aria-pressed={lang === 'en'}
+            onClick={() => setLang('en')}
+          >
+            English
+          </button>
         </div>
       </div>
 
       <div className={styles.row}>
         <div className={`${styles.group} ${styles.groupGrow}`}>
           <div className={styles.labelRow}>
-            <label className={styles.label} htmlFor="font-size">
-              字号
-            </label>
-            <span className={styles.subLabel}>12px – 120px</span>
+                        <label className={styles.label} htmlFor="font-size">
+            {t('toolbar.fontSize')}
+          </label>
+          <span className={styles.subLabel}>{t('toolbar.fontSizeHint')}</span>
           </div>
           <div className={styles.sliderRow}>
             <input
@@ -83,7 +108,7 @@ export function Toolbar() {
               max={120}
               step={1}
               value={fontSize}
-              aria-valuetext={`${fontSize} 像素`}
+              aria-valuetext={`${fontSize}px`}
               onChange={(event) => setFontSize(Number(event.target.value))}
             />
             <output className={styles.sizeValue} htmlFor="font-size">
@@ -95,7 +120,7 @@ export function Toolbar() {
         <div className={`${styles.group} ${styles.groupAuto}`}>
           <div className={styles.labelRow}>
             <span className={styles.label} id="bg-mode-label">
-              预览背景色
+              {t('toolbar.bgMode')}
             </span>
           </div>
           <div className={styles.bgControls} role="group" aria-labelledby="bg-mode-label">
@@ -117,7 +142,7 @@ export function Toolbar() {
                 <input
                   className={styles.colorInput}
                   type="color"
-                  aria-label="自定义背景色"
+                  aria-label={t('toolbar.customBgAria')}
                   value={customBgColor}
                   onChange={(event) => setCustomBgColor(event.target.value)}
                 />

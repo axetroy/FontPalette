@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { MAX_FONTS } from '../data/presets';
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import { formatFileSize, formatTime } from '../utils/format';
 import styles from './UploadZone.module.css';
 
@@ -45,6 +46,7 @@ export function UploadZone() {
   const recent = useFontStore((state) => state.recent);
   const removeRecent = useFontStore((state) => state.removeRecent);
   const clearRecent = useFontStore((state) => state.clearRecent);
+  const { t } = useI18n();
 
   const full = fontCount + loadingCount >= MAX_FONTS;
 
@@ -70,10 +72,10 @@ export function UploadZone() {
   };
 
   const title = full
-    ? `已达到 ${MAX_FONTS} 个字体上限`
+    ? t('upload.limitReached', { max: MAX_FONTS })
     : dragging
-      ? '松开鼠标，添加字体'
-      : '拖拽字体文件到这里';
+      ? t('upload.dropHere')
+      : t('upload.dragHere');
 
   return (
     <div>
@@ -97,12 +99,12 @@ export function UploadZone() {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         disabled={full}
-        aria-label="上传字体：拖拽字体文件到这里，或点击选择文件。支持 TTF、OTF、WOFF，最多 4 个"
+        aria-label={t('upload.aria')}
       >
         <UploadIcon />
         <span className={styles.title}>{title}</span>
         <span className={styles.hint}>
-          {full ? '移除一个字体后可继续上传' : '或点击选择文件 · 支持 TTF / OTF / WOFF · 最多 4 个'}
+          {full ? t('upload.removeOne') : t('upload.clickOrDrop')}
         </span>
         {loadingCount > 0 && (
           <span className={styles.loading} role="status">
@@ -111,7 +113,7 @@ export function UploadZone() {
               <span />
               <span />
             </span>
-            正在解析 {loadingCount} 个字体…
+            {t('upload.parsing', { n: loadingCount })}
           </span>
         )}
       </button>
@@ -119,14 +121,14 @@ export function UploadZone() {
       {recent.length > 0 && (
         <div className={styles.recent}>
           <div className={styles.recentHead}>
-            <p className={styles.recentTitle}>最近使用（仅记录元信息，不含字体文件）</p>
+            <p className={styles.recentTitle}>{t('upload.recentTitle')}</p>
             <button
               type="button"
               className={styles.clearRecent}
               onClick={clearRecent}
-              aria-label="清空最近使用记录"
+              aria-label={t('upload.clearRecentAria')}
             >
-              清空
+              {t('upload.clear')}
             </button>
           </div>
           <ul className={styles.recentList}>
@@ -145,8 +147,8 @@ export function UploadZone() {
                   type="button"
                   className={styles.removeRecent}
                   onClick={() => removeRecent(item)}
-                  aria-label={`删除最近使用记录 「${item.fontFamily}」`}
-                  title="删除这条记录"
+                  aria-label={t('upload.removeRecentAria', { family: item.fontFamily })}
+                  title={t('upload.removeRecentTitle')}
                 >
                   ×
                 </button>

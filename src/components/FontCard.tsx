@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import type { LoadedFont } from '../types/font';
 import { formatFileSize } from '../utils/format';
 import styles from './FontCard.module.css';
@@ -10,6 +11,7 @@ interface FontCardProps {
 }
 
 export function FontCard({ font, active }: FontCardProps) {
+  const { t } = useI18n();
   const selectFont = useFontStore((state) => state.selectFont);
   const removeFont = useFontStore((state) => state.removeFont);
 
@@ -26,7 +28,7 @@ export function FontCard({ font, active }: FontCardProps) {
       role="button"
       tabIndex={0}
       aria-pressed={active}
-      aria-label={`查看字体 ${font.meta.fontFamily} 的属性`}
+      aria-label={t('fontCard.viewProps', { family: font.meta.fontFamily })}
       onClick={() => selectFont(font.id)}
       onKeyDown={handleKeyDown}
     >
@@ -44,8 +46,8 @@ export function FontCard({ font, active }: FontCardProps) {
       <button
         type="button"
         className={styles.remove}
-        aria-label={`移除字体 ${font.meta.fontFamily}`}
-        title="移除"
+        aria-label={t('fontCard.removeAria', { family: font.meta.fontFamily })}
+        title={t('fontCard.remove')}
         onClick={(event) => {
           event.stopPropagation();
           removeFont(font.id);

@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import { getBuiltinFont } from '../data/builtinFonts';
 import { getPreset, LANGUAGE_PRESETS, MAX_FONTS, MAX_TEXT_LENGTH } from '../data/presets';
+import { translate } from '../i18n';
 import { parseFontInWorker, removeWorkerFont } from '../engine/fontWorkerClient';
 import { invalidateFontCache } from '../engine/pathCache';
 import type {
   BgMode,
   FontFormat,
   FontMeta,
-  LanguageKey,
+  PresetKey,
   LayoutMode,
   LoadedFont,
   RecentFont,
@@ -174,7 +175,7 @@ export interface FontState {
   clearFonts: () => void;
   selectFont: (id: string) => void;
   setPreviewText: (text: string) => void;
-  applyPreset: (key: LanguageKey) => void;
+      applyPreset: (key: PresetKey) => void;
   setFontSize: (size: number) => void;
   setBgMode: (mode: BgMode) => void;
   setCustomBgColor: (color: string) => void;
@@ -206,12 +207,12 @@ export const useFontStore = create<FontState>()((set, get) => {
     const detected = await detectFormat(file);
 
     if (detected === 'woff2') {
-      get().pushToast(`「${file.name}」是 WOFF2 格式，暂不支持解析，请先转换为 TTF / OTF / WOFF`, 'error');
+      get().pushToast(translate('toast.unsupportedWoff2', { name: file.name }), 'error');
       return;
     }
 
     if (get().fonts.length + get().loadingCount >= MAX_FONTS) {
-      get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+      get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
       return;
     }
 
@@ -225,7 +226,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       if (get().fonts.length >= MAX_FONTS) {
         removeWorkerFont(id);
         set((state) => ({ loadingCount: Math.max(0, state.loadingCount - 1) }));
-        get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
 
@@ -247,11 +248,11 @@ export const useFontStore = create<FontState>()((set, get) => {
         loadingCount: Math.max(0, state.loadingCount - 1),
       }));
       recordRecent(font);
-      get().pushToast(`已添加「${meta.fontFamily}」`, 'success');
+      get().pushToast(translate('toast.added', { name: meta.fontFamily }), 'success');
     } catch {
       removeWorkerFont(id);
       set((state) => ({ loadingCount: Math.max(0, state.loadingCount - 1) }));
-      get().pushToast(`无法解析「${file.name}」，请确认它是有效的 TTF / OTF / WOFF 字体`, 'error');
+      get().pushToast(translate('toast.parseError', { name: file.name }), 'error');
     }
   };
 
@@ -283,12 +284,12 @@ export const useFontStore = create<FontState>()((set, get) => {
       const { fonts, loadingCount, pushToast } = get();
       const remaining = MAX_FONTS - fonts.length - loadingCount;
       if (remaining <= 0) {
-        pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
       const accepted = list.slice(0, remaining);
       if (list.length > remaining) {
-        pushToast(`已达到 ${MAX_FONTS} 个字体上限，仅处理前 ${remaining} 个文件`, 'info');
+        pushToast(translate('toast.limitProcessing', { max: MAX_FONTS, n: remaining }), 'info');
       }
       accepted.forEach((file) => {
         void parseSingleFile(file);
@@ -307,7 +308,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         return;
       }
       if (state.fonts.length + state.loadingCount + state.builtinLoadingIds.length >= MAX_FONTS) {
-        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
 
@@ -323,7 +324,7 @@ export const useFontStore = create<FontState>()((set, get) => {
 
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(fontId);
-          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+          get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
           return;
         }
 
@@ -343,10 +344,10 @@ export const useFontStore = create<FontState>()((set, get) => {
           fonts: [...s.fonts, font],
           selectedFontId: s.selectedFontId ?? fontId,
         }));
-        get().pushToast(`已添加内置字体「${meta.fontFamily}」`, 'success');
+        get().pushToast(translate('toast.builtinAdded', { name: meta.fontFamily }), 'success');
       } catch {
         removeWorkerFont(fontId);
-        get().pushToast(`内置字体「${builtin.family}」加载失败，请刷新页面重试`, 'error');
+        get().pushToast(translate('toast.builtinFail', { name: builtin.family }), 'error');
       } finally {
         set((s) => ({ builtinLoadingIds: s.builtinLoadingIds.filter((item) => item !== id) }));
       }
@@ -359,7 +360,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       const state = get();
       if (state.fonts.some((font) => font.id === id)) return;
       if (state.fonts.length + state.loadingCount + state.onlineLoadingIds.length >= MAX_FONTS) {
-        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
       set((s) => ({ onlineLoadingIds: [...s.onlineLoadingIds, id] }));
@@ -371,7 +372,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         const meta = await parseFontInWorker(fontId, buffer);
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(fontId);
-          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体`, 'error');
+          get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
           return;
         }
         const cssFamily = await registerCssFont(fontId, buffer, meta);
@@ -389,13 +390,13 @@ export const useFontStore = create<FontState>()((set, get) => {
           selectedFontId: s.selectedFontId ?? fontId,
           onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id),
         }));
-        get().pushToast(`已添加在线字体「${meta.fontFamily}」`, 'success');
+        get().pushToast(translate('toast.onlineAdded', { name: meta.fontFamily }), 'success');
       } catch (err) {
         removeWorkerFont(fontId);
         const message = err instanceof Error ? err.message : '未知错误';
         console.error('online font load failed', online.family, err);
         set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
-        get().pushToast(`在线字体「${online.family}」加载失败：${message}`, 'error');
+        get().pushToast(translate('toast.onlineFail', { name: online.family, message }), 'error');
       }
     },
 
@@ -404,7 +405,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       if (!trimmed) return;
       const state = get();
       if (state.fonts.length >= MAX_FONTS) {
-        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
       const id = `url_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -416,7 +417,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         const meta = await parseFontInWorker(id, buffer);
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(id);
-          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体`, 'error');
+          get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
           return;
         }
         const cssFamily = await registerCssFont(id, buffer, meta);
@@ -437,13 +438,13 @@ export const useFontStore = create<FontState>()((set, get) => {
           selectedFontId: s.selectedFontId ?? id,
           onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id),
         }));
-        get().pushToast(`已从 URL 添加「${meta.fontFamily}」`, 'success');
+        get().pushToast(translate('toast.urlAdded', { name: meta.fontFamily }), 'success');
       } catch (err) {
         removeWorkerFont(id);
         const message = err instanceof Error ? err.message : '未知错误';
         console.error('font from url load failed', trimmed, err);
         set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
-        get().pushToast(`从 URL 加载字体失败：${message}`, 'error');
+        get().pushToast(translate('toast.urlFail', { message }), 'error');
       }
     },
 
@@ -483,7 +484,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       const state = get();
       if (state.fonts.some((font) => font.id === entry.id)) return;
       if (state.fonts.length + state.loadingCount + state.systemLoadingIds.length >= MAX_FONTS) {
-        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
       set((s) => ({ systemLoadingIds: [...s.systemLoadingIds, entry.id] }));
@@ -514,7 +515,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         const meta = await parseFontInWorker(entry.id, buffer);
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(entry.id);
-          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+          get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
           return;
         }
         const cssFamily = await registerCssFont(entry.id, buffer, meta);
@@ -532,7 +533,7 @@ export const useFontStore = create<FontState>()((set, get) => {
           selectedFontId: s.selectedFontId ?? entry.id,
           systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id),
         }));
-        get().pushToast(`已添加系统字体「${meta.fontFamily}」`, 'success');
+        get().pushToast(translate('toast.systemAdded', { name: meta.fontFamily }), 'success');
       } catch (err) {
         removeWorkerFont(entry.id);
         const message = err instanceof Error ? err.message : '未知错误';
@@ -603,7 +604,7 @@ export const useFontStore = create<FontState>()((set, get) => {
           // ignore and fall through
         }
         set((s) => ({ systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id) }));
-        get().pushToast(`系统字体「${entry.family}」加载失败：${message}`, 'error');
+        get().pushToast(translate('toast.systemFail', { name: entry.family, message }), 'error');
       }
     },
 
@@ -613,11 +614,11 @@ export const useFontStore = create<FontState>()((set, get) => {
       const id = `cssfont_${trimmed.replace(/[^a-zA-Z0-9]/g, '_')}`;
       const state = get();
       if (state.fonts.some((font) => font.id === id)) {
-        state.pushToast(`「${trimmed}」已添加`, 'info');
+        state.pushToast(translate('toast.alreadyAdded', { name: trimmed }), 'info');
         return;
       }
       if (state.fonts.length >= MAX_FONTS) {
-        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
       const family = `FP_${id}`;
@@ -670,9 +671,9 @@ export const useFontStore = create<FontState>()((set, get) => {
           fonts: [...s.fonts, font],
           selectedFontId: s.selectedFontId ?? id,
         }));
-        get().pushToast(`已按名称添加「${trimmed}」（仅预览）`, 'success');
+        get().pushToast(translate('toast.addedByName', { name: trimmed }), 'success');
       } catch {
-        get().pushToast(`无法加载系统字体「${trimmed}」`, 'error');
+        get().pushToast(translate('toast.systemLoadFail', { name: trimmed }), 'error');
       }
     },
 
@@ -703,7 +704,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     setPreviewText: (text) =>
       set({ previewText: text.slice(0, MAX_TEXT_LENGTH), activePreset: 'custom' }),
 
-    applyPreset: (key) => {
+    applyPreset: (key: PresetKey) => {
       const preset = LANGUAGE_PRESETS.find((item) => item.key === key);
       if (!preset) return;
       set({ previewText: preset.text.slice(0, MAX_TEXT_LENGTH), activePreset: key });

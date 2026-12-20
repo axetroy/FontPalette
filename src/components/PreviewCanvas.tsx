@@ -10,6 +10,7 @@ import {
 import { PADDING_X } from '../engine/textMetrics';
 import { missingGlyphs } from '../data/coverage';
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
 
@@ -124,6 +125,7 @@ interface PanelProps {
 function FontPanel({ font, params, renderMode }: PanelProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { t } = useI18n();
   // 在绘制前就按共享排版确定画布高度，避免切换渲染方式时出现高度闪烁
   const maxWidth = Math.max(width - PADDING_X * 2, 40);
   const browserLayout =
@@ -152,9 +154,9 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
               useFontStore.getState().selectFont(font.id);
               window.dispatchEvent(new CustomEvent('fontpalette:show-properties'));
             }}
-            aria-label={`查看 ${font.meta.fontFamily} 的属性`}
+            aria-label={t('preview.propertiesAria', { family: font.meta.fontFamily })}
           >
-            属性
+            {t('preview.properties')}
           </button>
         </div>
       </header>
@@ -265,6 +267,7 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
 }
 
 export function PreviewCanvas() {
+  const { t } = useI18n();
   const fonts = useFontStore((state) => state.fonts);
   const layoutMode = useFontStore((state) => state.layoutMode);
   const renderMode = useFontStore((state) => state.renderMode);
@@ -288,7 +291,7 @@ export function PreviewCanvas() {
   const containerClass = layoutMode === 'row' ? styles.rows : styles.grid;
 
   return (
-    <section className={containerClass} data-count={Math.min(fonts.length, 4)} aria-label="字体渲染预览区">
+    <section className={containerClass} data-count={Math.min(fonts.length, 4)} aria-label={t('app.fontList')}>
       {fonts.map((font) => (
         <FontPanel key={font.id} font={font} params={params} renderMode={renderMode} />
       ))}

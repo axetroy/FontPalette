@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { MAX_FONTS } from '../data/presets';
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import styles from './SystemFonts.module.css';
 
 const COMMON_CJK_KEYWORDS = [
@@ -38,6 +39,7 @@ export function SystemFonts() {
   const addSystemFont = useFontStore((state) => state.addSystemFont);
   const addByName = useFontStore((state) => state.addSystemFontByName);
   const systemLoadingIds = useFontStore((state) => state.systemLoadingIds);
+  const { t } = useI18n();
 
   const manualRef = useRef<HTMLInputElement>(null);
 
@@ -67,13 +69,11 @@ export function SystemFonts() {
   const visible = filtered.slice(0, 60);
 
   return (
-    <section className={styles.panel} aria-label="系统字体">
+    <section className={styles.panel} aria-label={t('system.title')}>
       <div className={styles.head}>
-        <h2 className={styles.title}>系统字体</h2>
+        <h2 className={styles.title}>{t('system.title')}</h2>
         <span className={styles.caption}>
-          {supported
-            ? '扫描本机已安装字体，无需下载'
-            : '当前浏览器不支持扫描，请手动输入字体名'}
+          {supported ? t('system.captionSupported') : t('system.captionUnsupported')}
         </span>
       </div>
 
@@ -88,13 +88,13 @@ export function SystemFonts() {
                 void scan();
               }}
             >
-              {scanning ? '扫描中…' : systemFonts.length > 0 ? '重新扫描' : '扫描系统字体'}
+              {scanning ? t('system.scanning') : systemFonts.length > 0 ? t('system.rescan') : t('system.scan')}
             </button>
             {systemFonts.length > 0 && (
               <input
                 className={styles.search}
                 type="search"
-                placeholder="搜索字体名"
+                placeholder={t('system.searchPlaceholder')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -102,17 +102,17 @@ export function SystemFonts() {
           </div>
           {error && <p className={styles.error}>{error}</p>}
           {systemFonts.length === 0 && !scanning && (
-            <p className={styles.hint}>点击「扫描系统字体」并授权后显示本机字体。</p>
+            <p className={styles.hint}>{t('system.scanHint')}</p>
           )}
           {systemFonts.length > 0 && visible.length === 0 && (
-            <p className={styles.hint}>没有匹配的字体，尝试其他关键词。</p>
+            <p className={styles.hint}>{t('system.noMatch')}</p>
           )}
           <ul className={styles.list}>
             {visible.map((entry) => {
               const added = addedIds.has(entry.id);
               const loading = systemLoadingIds.includes(entry.id);
               const disabled = added || loading || full;
-              const statusText = loading ? '加载中…' : added ? '已添加' : '+ 添加';
+              const statusText = loading ? t('builtin.loading') : added ? t('builtin.added') : t('builtin.add');
               return (
                 <li key={entry.id}>
                   <button
@@ -121,10 +121,10 @@ export function SystemFonts() {
                     disabled={disabled}
                     title={
                       added
-                        ? `${entry.family} 已添加`
+                        ? t('builtin.alreadyAdded', { family: entry.family })
                         : full
-                          ? `最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`
-                          : `添加系统字体 ${entry.family}`
+                          ? t('builtin.limitReached', { max: MAX_FONTS })
+                          : t('system.addAria', { family: entry.family })
                     }
                     onClick={() => {
                       void addSystemFont(entry);
@@ -148,7 +148,7 @@ export function SystemFonts() {
             })}
           </ul>
           {filtered.length > 60 && (
-            <p className={styles.hint}>仅显示前 60 项，请用搜索缩小范围。</p>
+            <p className={styles.hint}>{t('system.showingFirst60')}</p>
           )}
         </>
       )}
@@ -157,7 +157,7 @@ export function SystemFonts() {
         <input
           className={styles.search}
           type="text"
-          placeholder="输入系统字体名，如 Microsoft YaHei"
+          placeholder={t('system.manualPlaceholder')}
                       ref={manualRef}
             defaultValue=""
           />
@@ -172,10 +172,10 @@ export function SystemFonts() {
               if (manualRef.current) manualRef.current.value = '';
             }}
         >
-          按名称添加
+          {t('system.addByName')}
         </button>
         <p className={styles.hint}>
-          仅 CSS 预览，不提供字形数据与 Canvas 渲染。
+          {t('system.cssOnlyHint')}
         </p>
       </div>
     </section>

@@ -13,6 +13,7 @@ import { Toolbar } from './components/Toolbar';
 import { UploadZone } from './components/UploadZone';
 import { MAX_FONTS } from './data/presets';
 import { useFontStore } from './store/useFontStore';
+import { useI18n } from './i18n';
 import styles from './App.module.css';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
     (state) => state.fonts.find((font) => font.id === state.selectedFontId) ?? state.fonts[0] ?? null,
   );
   const hasFonts = fonts.length > 0;
+  const { t, lang, setLang } = useI18n();
   const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system' | 'online'>('upload');
 
   const getPropertyPanel = (): HTMLDivElement | null =>
@@ -70,17 +72,35 @@ export default function App() {
             <h1 className={styles.title}>
               Font<span>Palette</span>
             </h1>
-            <p className={styles.tagline}>字体调色盘 · 上传即看，多字体同屏对比</p>
+            <p className={styles.tagline}>{t('app.tagline')}</p>
           </div>
         </div>
         <div className={styles.headerActions}>
-          <span className={styles.badge}>纯前端 · 本地解析 · 零上传</span>
+          <div className={styles.langSwitch} role="group" aria-label={t('toolbar.language')}>
+            <button
+              type="button"
+              className={`${styles.langBtn} ${lang === 'zh' ? styles.langBtnActive : ''}`}
+              aria-pressed={lang === 'zh'}
+              onClick={() => setLang('zh')}
+            >
+              中文
+            </button>
+            <button
+              type="button"
+              className={`${styles.langBtn} ${lang === 'en' ? styles.langBtnActive : ''}`}
+              aria-pressed={lang === 'en'}
+              onClick={() => setLang('en')}
+            >
+              English
+            </button>
+          </div>
+          <span className={styles.badge}>{t('app.badge')}</span>
           <a
             className={styles.repoLink}
             href="https://github.com/axetroy/FontPalette"
             target="_blank"
             rel="noreferrer"
-            aria-label="在 GitHub 查看 FontPalette 源码"
+            aria-label={t('app.githubAria')}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z" />
@@ -92,7 +112,7 @@ export default function App() {
 
       <main className={styles.main} data-has-props={selectedFont ? 'true' : 'false'}>
         <aside className={styles.sidebar}>
-          <div className={styles.sourceTabs} role="tablist" aria-label="字体来源">
+          <div className={styles.sourceTabs} role="tablist" aria-label={t('app.sourceTabs')}>
             <button
               type="button"
               role="tab"
@@ -100,7 +120,7 @@ export default function App() {
               className={`${styles.sourceTab} ${sourceTab === 'upload' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('upload')}
             >
-              上传
+              {t('app.upload')}
             </button>
             <button
               type="button"
@@ -109,7 +129,7 @@ export default function App() {
               className={`${styles.sourceTab} ${sourceTab === 'builtin' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('builtin')}
             >
-              内置
+              {t('app.builtin')}
             </button>
             <button
               type="button"
@@ -118,7 +138,7 @@ export default function App() {
               className={`${styles.sourceTab} ${sourceTab === 'system' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('system')}
             >
-              系统
+              {t('app.system')}
             </button>
             <button
               type="button"
@@ -127,7 +147,7 @@ export default function App() {
               className={`${styles.sourceTab} ${sourceTab === 'online' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('online')}
             >
-              在线
+              {t('app.online')}
             </button>
           </div>
           <div className={styles.sourcePanel}>
@@ -137,9 +157,9 @@ export default function App() {
             {sourceTab === 'online' && <OnlineFonts />}
           </div>
           {hasFonts && (
-            <section className={styles.fontList} aria-label="已添加的字体">
+            <section className={styles.fontList} aria-label={t('app.fontList')}>
               <h2 className={styles.fontListTitle}>
-                已添加字体
+                {t('app.addedFonts')}
                 <span className={styles.count}>
                   {fonts.length}/{MAX_FONTS}
                 </span>

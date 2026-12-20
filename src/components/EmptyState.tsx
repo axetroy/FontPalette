@@ -1,4 +1,5 @@
 import styles from './EmptyState.module.css';
+import { useI18n } from '../i18n';
 
 function EmptyIllustration() {
   return (
@@ -59,19 +60,20 @@ function EmptyIllustration() {
 }
 
 export function EmptyState() {
+  const { t } = useI18n();
   return (
-    <section className={styles.empty} aria-label="空状态">
+    <section className={styles.empty} aria-label={t('empty.title')}>
       <EmptyIllustration />
-      <h2 className={styles.title}>还没有字体，上传一个试试吧</h2>
+      <h2 className={styles.title}>{t('empty.title')}</h2>
       <p className={styles.desc}>
-        上传本地字体后，可以即时查看字体属性、实时预览 8 种语言渲染效果，并最多同时对比 4 个字体。
+        {t('empty.desc')}
         <br />
-        字体文件只在你的浏览器本地解析，不会上传到任何服务器。
+        {t('empty.privacy')}
       </p>
       <div className={styles.tips}>
-        <span className={styles.tip}>支持 TTF / OTF / WOFF</span>
-        <span className={styles.tip}>最多对比 4 个字体</span>
-        <span className={styles.tip}>零上传 · 保护隐私</span>
+        <span className={styles.tip}>{t('empty.hint')}</span>
+        <span className={styles.tip}>{t('empty.tipCompare')}</span>
+        <span className={styles.tip}>{t('empty.tipPrivacy')}</span>
       </div>
     </section>
   );

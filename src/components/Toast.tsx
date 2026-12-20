@@ -1,4 +1,5 @@
 import { useFontStore } from '../store/useFontStore';
+import { useI18n } from '../i18n';
 import styles from './Toast.module.css';
 
 const ICONS: Record<string, string> = {
@@ -10,6 +11,7 @@ const ICONS: Record<string, string> = {
 export function Toast() {
   const toasts = useFontStore((state) => state.toasts);
   const dismissToast = useFontStore((state) => state.dismissToast);
+  const { t } = useI18n();
 
   return (
     <div className={styles.container} aria-live="polite">
@@ -26,7 +28,7 @@ export function Toast() {
           <button
             type="button"
             className={styles.close}
-            aria-label="关闭提示"
+            aria-label={t('toast.close')}
             onClick={() => dismissToast(toast.id)}
           >
             ×

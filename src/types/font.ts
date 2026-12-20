@@ -3,7 +3,8 @@ import type { Path, PathCommand } from 'opentype.js';
 export type LanguageKey = 'en' | 'digits' | 'symbols' | 'zh' | 'ja' | 'ko' | 'ar' | 'ru';
 /** full：支持该语言；partial：包含部分基础字符；none：不包含 */
 export type LanguageSupport = 'full' | 'partial' | 'none';
-export type TextPresetKey = LanguageKey | 'custom';
+export type PresetKey = LanguageKey | 'all';
+export type TextPresetKey = PresetKey | 'custom';
 export type LayoutMode = 'side' | 'row' | 'overlap';
 /** canvas：opentype.js 字形路径绘制；css：浏览器字体引擎渲染 */
 export type RenderMode = 'canvas' | 'css';

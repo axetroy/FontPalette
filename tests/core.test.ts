@@ -176,7 +176,7 @@ describe('coverage', () => {
 
 describe('language presets', () => {
   it('provides 8 presets inside the text limit', () => {
-    expect(LANGUAGE_PRESETS).toHaveLength(8);
+    expect(LANGUAGE_PRESETS).toHaveLength(9);
     expect(MAX_FONTS).toBe(4);
     for (const preset of LANGUAGE_PRESETS) {
       expect(preset.text.length).toBeLessThanOrEqual(MAX_TEXT_LENGTH);
