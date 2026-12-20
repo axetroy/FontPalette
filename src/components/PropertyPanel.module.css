@@ -219,3 +219,31 @@
   line-height: 1.6;
   color: var(--text-secondary);
 }
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detailsToggle {
+  align-self: flex-start;
+  padding: 6px 14px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--shadow);
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.detailsToggle:hover {
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+}

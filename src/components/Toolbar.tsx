@@ -5,7 +5,7 @@ import type { BgMode } from '../types/font';
 import styles from './Toolbar.module.css';
 
 export function Toolbar() {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const BG_OPTIONS: Array<{ value: BgMode; label: string }> = [
     { value: 'light', label: t('toolbar.bgLight') },
     { value: 'dark', label: t('toolbar.bgDark') },
@@ -67,29 +67,6 @@ export function Toolbar() {
         </div>
       </div>
 
-      <div className={styles.group}>
-        <div className={styles.labelRow}>
-          <span className={styles.label}>{t('toolbar.language')}</span>
-        </div>
-        <div className={styles.segmented} role="group" aria-label={t('toolbar.language')}>
-          <button
-            type="button"
-            className={`${styles.segment} ${lang === 'zh' ? styles.segmentActive : ''}`}
-            aria-pressed={lang === 'zh'}
-            onClick={() => setLang('zh')}
-          >
-            中文
-          </button>
-          <button
-            type="button"
-            className={`${styles.segment} ${lang === 'en' ? styles.segmentActive : ''}`}
-            aria-pressed={lang === 'en'}
-            onClick={() => setLang('en')}
-          >
-            English
-          </button>
-        </div>
-      </div>
 
       <div className={styles.row}>
         <div className={`${styles.group} ${styles.groupGrow}`}>

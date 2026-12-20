@@ -52,6 +52,65 @@ export interface FontMeta {
   designer: string | null;
   manufacturer: string | null;
   license: string | null;
+  /** 名称表扩展字段 */
+  postscriptName?: string | null;
+  uniqueId?: string | null;
+  trademark?: string | null;
+  description?: string | null;
+  preferredFamily?: string | null;
+  preferredSubfamily?: string | null;
+  compatibleFullName?: string | null;
+  sampleText?: string | null;
+  /** head 表 */
+  fontRevision?: number | null;
+  created?: string | null;
+  modified?: string | null;
+  headFlags?: number | null;
+  lowestRecPPEM?: number | null;
+  /** hhea 表 */
+  advanceWidthMax?: number | null;
+  minLeftSideBearing?: number | null;
+  minRightSideBearing?: number | null;
+  xMaxExtent?: number | null;
+  caretSlopeRise?: number | null;
+  caretSlopeRun?: number | null;
+  caretOffset?: number | null;
+  hheaLineGap?: number | null;
+  numberOfHMetrics?: number | null;
+  /** maxp 表 */
+  maxPoints?: number | null;
+  maxContours?: number | null;
+  maxCompositePoints?: number | null;
+  maxCompositeContours?: number | null;
+  maxZones?: number | null;
+  maxTwilightPoints?: number | null;
+  maxStorage?: number | null;
+  maxFunctionDefs?: number | null;
+  maxInstructionDefs?: number | null;
+  maxStackElements?: number | null;
+  maxSizeOfInstructions?: number | null;
+  maxComponentElements?: number | null;
+  maxComponentDepth?: number | null;
+  /** os/2 表 */
+  fsType?: number | null;
+  fsSelection?: number | null;
+  firstCharIndex?: number | null;
+  lastCharIndex?: number | null;
+  unicodeRanges?: string[] | null;
+  codePageRanges?: string[] | null;
+  panose?: string | null;
+  defaultChar?: number | null;
+  breakChar?: number | null;
+  maxContext?: number | null;
+  /** post 表 */
+  isFixedPitch?: boolean | null;
+  minMemType42?: number | null;
+  maxMemType42?: number | null;
+  minMemType1?: number | null;
+  maxMemType1?: number | null;
+  postNumGlyphs?: number | null;
+  /** kerning */
+  kerningPairs?: number | null;
   /** 字体实际覆盖的 Unicode 码位区间（已合并相邻码位），用于判断当前文字是否会回退 */
   charRanges: Array<[number, number]>;
 }

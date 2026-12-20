@@ -3,6 +3,7 @@ import { en } from './locales/en';
 import { zh } from './locales/zh';
 
 export type UiLang = 'zh' | 'en';
+export type UiLangPref = UiLang | 'system';
 export type LocaleDict = typeof zh;
 
 const STORAGE_KEY = 'fontpalette.uiLang';
@@ -12,20 +13,26 @@ function detectSystemLang(): UiLang {
   return nav.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
-function loadSavedLang(): UiLang | null {
+function resolvePref(pref: UiLangPref): UiLang {
+  return pref === 'system' ? detectSystemLang() : pref;
+}
+
+function loadSavedPref(): UiLangPref {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'zh' || v === 'en') return v;
+    if (v === 'system' || v === 'zh' || v === 'en') return v;
   } catch {
     // ignore
   }
-  return null;
+  return 'system';
 }
 
 const DICTS: Record<UiLang, LocaleDict> = { zh, en };
 
 interface I18nCtx {
   lang: UiLang;
+  langPref: UiLangPref;
+  setLangPref: (l: UiLangPref) => void;
   setLang: (l: UiLang) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
 }
@@ -45,22 +52,36 @@ function interpolate(str: string, params?: Record<string, string | number>): str
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<UiLang>(() => loadSavedLang() ?? detectSystemLang());
+  const [langPref, setLangPrefState] = useState<UiLangPref>(() => loadSavedPref());
+  const [lang, setLangState] = useState<UiLang>(() => resolvePref(loadSavedPref()));
 
   useEffect(() => {
+    const next = resolvePref(langPref);
+    setLangState(next);
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
     }
-  }, [lang]);
+  }, [langPref]);
 
-  const setLang = useCallback((l: UiLang) => {
-    setLangState(l);
+  useEffect(() => {
+    if (langPref !== 'system') return;
+    const handler = () => setLangState(detectSystemLang());
+    window.addEventListener('languagechange', handler);
+    return () => window.removeEventListener('languagechange', handler);
+  }, [langPref]);
+
+  const setLangPref = useCallback((l: UiLangPref) => {
+    setLangPrefState(l);
     try {
       localStorage.setItem(STORAGE_KEY, l);
     } catch {
       // ignore
     }
   }, []);
+
+  const setLang = useCallback((l: UiLang) => {
+    setLangPref(l);
+  }, [setLangPref]);
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>) => {
@@ -75,7 +96,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     [lang],
   );
 
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  const value = useMemo(() => ({ lang, langPref, setLangPref, setLang, t }), [lang, langPref, setLangPref, setLang, t]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -90,7 +111,8 @@ export function useT() {
 }
 
 export function translate(key: string, params?: Record<string, string | number>): string {
-  const lang: UiLang = loadSavedLang() ?? detectSystemLang();
+  const pref: UiLangPref = loadSavedPref();
+  const lang: UiLang = resolvePref(pref);
   const val = getByPath(DICTS[lang], key);
   const str = typeof val === 'string' ? val : (typeof getByPath(DICTS.zh, key) === 'string' ? (getByPath(DICTS.zh, key) as string) : key);
   return interpolate(str, params);

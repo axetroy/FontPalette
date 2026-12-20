@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { lazy, Suspense } from 'react';
 const BuiltinFonts = lazy(() => import('./components/BuiltinFonts').then((m) => ({ default: m.BuiltinFonts })));
 const SystemFonts = lazy(() => import('./components/SystemFonts').then((m) => ({ default: m.SystemFonts })));
@@ -18,6 +18,7 @@ import { UploadZone } from './components/UploadZone';
 import { MAX_FONTS } from './data/presets';
 import { useFontStore } from './store/useFontStore';
 import { useI18n } from './i18n';
+import type { UiLangPref } from './i18n';
 import styles from './App.module.css';
 
 export default function App() {
@@ -26,7 +27,32 @@ export default function App() {
     (state) => state.fonts.find((font) => font.id === state.selectedFontId) ?? state.fonts[0] ?? null,
   );
   const hasFonts = fonts.length > 0;
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, langPref, setLangPref } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!langOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (langRef.current && !langRef.current.contains(event.target as Node)) {
+        setLangOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLangOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [langOpen]);
+  const langOptions: Array<{ value: UiLangPref; label: string }> = [
+    { value: 'system', label: t('toolbar.languageSystem') },
+    { value: 'zh', label: '中文' },
+    { value: 'en', label: 'English' },
+  ];
+  const currentLangLabel = langOptions.find((option) => option.value === langPref)?.label ?? '';
   const updatedTime = new Date(__GIT_UPDATED_AT__).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en', {
     year: 'numeric',
     month: '2-digit',
@@ -131,23 +157,41 @@ export default function App() {
           </div>
         </div>
         <div className={styles.headerActions}>
-          <div className={styles.langSwitch} role="group" aria-label={t('toolbar.language')}>
+          <div className={styles.langControl} ref={langRef}>
             <button
               type="button"
-              className={`${styles.langBtn} ${lang === 'zh' ? styles.langBtnActive : ''}`}
-              aria-pressed={lang === 'zh'}
-              onClick={() => setLang('zh')}
+              className={styles.langButton}
+              aria-label={t('toolbar.language')}
+              aria-haspopup="listbox"
+              aria-expanded={langOpen}
+              onClick={() => setLangOpen((open) => !open)}
             >
-              中文
+              <span className={styles.langIcon} aria-hidden="true">
+                A
+              </span>
+              <span className={styles.langValue}>{currentLangLabel}</span>
+              <span className={styles.langChevron} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              className={`${styles.langBtn} ${lang === 'en' ? styles.langBtnActive : ''}`}
-              aria-pressed={lang === 'en'}
-              onClick={() => setLang('en')}
-            >
-              English
-            </button>
+            {langOpen && (
+              <ul className={styles.langMenu} role="listbox" aria-label={t('toolbar.language')}>
+                {langOptions.map((option) => (
+                  <li key={option.value}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={option.value === langPref}
+                      className={`${styles.langOption} ${option.value === langPref ? styles.langOptionActive : ''}`}
+                      onClick={() => {
+                        setLangPref(option.value);
+                        setLangOpen(false);
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <InstallPrompt />
           <span className={styles.badge}>{t('app.badge')}</span>

@@ -51,6 +51,9 @@ function readMeta(font: opentype.Font): FontMeta {
 
   const os2 = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).os2;
   const post = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).post;
+  const head = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).head;
+  const hhea = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).hhea;
+  const maxp = (font.tables as unknown as Record<string, Record<string, unknown> | undefined>).maxp;
   const weight = typeof os2?.usWeightClass === 'number' ? os2.usWeightClass : null;
 
   const num = (value: unknown): number | null =>
@@ -101,6 +104,66 @@ function readMeta(font: opentype.Font): FontMeta {
     designer: str(readName(names, 'designer')),
     manufacturer: str(readName(names, 'manufacturer')),
     license: str(readName(names, 'license')),
+    postscriptName: str(readName(names, 'postscriptName')),
+    uniqueId: str(readName(names, 'uniqueID')),
+    trademark: str(readName(names, 'trademark')),
+    description: str(readName(names, 'description')),
+    preferredFamily: str(readName(names, 'preferredFamily')),
+    preferredSubfamily: str(readName(names, 'preferredSubfamily')),
+    compatibleFullName: str(readName(names, 'compatibleFullName')),
+    sampleText: str(readName(names, 'sampleText')),
+    fontRevision: num(head?.fontRevision),
+    created: head?.created instanceof Date ? head.created.toISOString() : null,
+    modified: head?.modified instanceof Date ? head.modified.toISOString() : null,
+    headFlags: num(head?.flags),
+    lowestRecPPEM: num(head?.lowestRecPPEM),
+    advanceWidthMax: num(hhea?.advanceWidthMax),
+    minLeftSideBearing: num(hhea?.minLeftSideBearing),
+    minRightSideBearing: num(hhea?.minRightSideBearing),
+    xMaxExtent: num(hhea?.xMaxExtent),
+    caretSlopeRise: num(hhea?.caretSlopeRise),
+    caretSlopeRun: num(hhea?.caretSlopeRun),
+    caretOffset: num(hhea?.caretOffset),
+    hheaLineGap: num(hhea?.lineGap),
+    numberOfHMetrics: num(hhea?.numberOfHMetrics),
+    maxPoints: num(maxp?.maxPoints),
+    maxContours: num(maxp?.maxContours),
+    maxCompositePoints: num(maxp?.maxCompositePoints),
+    maxCompositeContours: num(maxp?.maxCompositeContours),
+    maxZones: num(maxp?.maxZones),
+    maxTwilightPoints: num(maxp?.maxTwilightPoints),
+    maxStorage: num(maxp?.maxStorage),
+    maxFunctionDefs: num(maxp?.maxFunctionDefs),
+    maxInstructionDefs: num(maxp?.maxInstructionDefs),
+    maxStackElements: num(maxp?.maxStackElements),
+    maxSizeOfInstructions: num(maxp?.maxSizeOfInstructions),
+    maxComponentElements: num(maxp?.maxComponentElements),
+    maxComponentDepth: num(maxp?.maxComponentDepth),
+    fsType: num(os2?.fsType),
+    fsSelection: num(os2?.fsSelection),
+    firstCharIndex: num(os2?.usFirstCharIndex),
+    lastCharIndex: num(os2?.usLastCharIndex),
+    unicodeRanges: [
+      num(os2?.ulUnicodeRange1),
+      num(os2?.ulUnicodeRange2),
+      num(os2?.ulUnicodeRange3),
+      num(os2?.ulUnicodeRange4),
+    ].map((value, index) => (value ? `range ${index + 1}: 0x${value.toString(16).toUpperCase().padStart(8, '0')}` : null)).filter((value): value is string => Boolean(value)),
+    codePageRanges: [
+      num(os2?.ulCodePageRange1),
+      num(os2?.ulCodePageRange2),
+    ].map((value, index) => (value ? `page range ${index + 1}: 0x${value.toString(16).toUpperCase().padStart(8, '0')}` : null)).filter((value): value is string => Boolean(value)),
+    panose: Array.isArray(os2?.panose) ? os2?.panose.join(' ') : null,
+    defaultChar: num(os2?.usDefaultChar),
+    breakChar: num(os2?.usBreakChar),
+    maxContext: num(os2?.usMaxContext),
+    isFixedPitch: typeof post?.isFixedPitch === 'number' ? post.isFixedPitch !== 0 : null,
+    minMemType42: num(post?.minMemType42),
+    maxMemType42: num(post?.maxMemType42),
+    minMemType1: num(post?.minMemType1),
+    maxMemType1: num(post?.maxMemType1),
+    postNumGlyphs: num(post?.numberOfGlyphs),
+    kerningPairs: font.kerningPairs ? Object.keys(font.kerningPairs).length : 0,
   };
 }
 

@@ -2,6 +2,7 @@ import {
   formatPercent,
 } from '../data/coverage';
 import type { LanguageSupport, LoadedFont } from '../types/font';
+import { useState } from 'react';
 import { useI18n } from '../i18n';
 import styles from './PropertyPanel.module.css';
 
@@ -16,7 +17,8 @@ const BADGE_CLASS: Record<LanguageSupport, string> = {
 };
 
 export function PropertyPanel({ font }: PropertyPanelProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [showDetails, setShowDetails] = useState(false);
   const { meta } = font;
   const supportedKeys = meta.coverage.filter((c) => c.status === 'full').map((c) => c.key);
   const supported = supportedKeys.map((k) => t(`languageLabels.${k}`));
@@ -57,6 +59,12 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
             <span className={styles.rowLabel}>{t('property.version')}</span>
             <span className={styles.rowValue}>{meta.version}</span>
           </div>
+          {meta.copyright && (
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>{t('property.copyright')}</span>
+              <span className={styles.rowValue}>{meta.copyright}</span>
+            </div>
+          )}
           <div className={styles.row}>
             <span className={styles.rowLabel}>{t('property.fileName')}</span>
             <span className={styles.rowValue}>{font.fileName}</span>
@@ -65,7 +73,16 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
       </section>
 
       <section>
-        <h3 className={styles.sectionTitle}>{t('property.tech')}</h3>
+        <div className={styles.sectionHeader}>
+          <h3 className={styles.sectionTitle}>{t('property.tech')}</h3>
+          <button
+            type="button"
+            className={styles.detailsToggle}
+            onClick={() => setShowDetails((value) => !value)}
+          >
+            {showDetails ? t('property.hideDetails') : t('property.details')}
+          </button>
+        </div>
         <div className={styles.stats}>
           <div className={styles.stat}>
             <span className={styles.statLabel}>{t('property.glyphs')}</span>
@@ -103,96 +120,163 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
         </p>
       </section>
 
-      <section>
-        <h3 className={styles.sectionTitle}>{t('property.extended')}</h3>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.italicAngle')}</span>
-            <span className={styles.statValue}>{meta.italicAngle ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.xHeight')}</span>
-            <span className={styles.statValue}>{meta.xHeight ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.capHeight')}</span>
-            <span className={styles.statValue}>{meta.capHeight ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.underlinePos')}</span>
-            <span className={styles.statValue}>{meta.underlinePosition ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.underlineThick')}</span>
-            <span className={styles.statValue}>{meta.underlineThickness ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.strikePos')}</span>
-            <span className={styles.statValue}>{meta.strikethroughPosition ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.strikeThick')}</span>
-            <span className={styles.statValue}>{meta.strikethroughThickness ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>typo ascender</span>
-            <span className={styles.statValue}>{meta.typoAscender ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>typo descender</span>
-            <span className={styles.statValue}>{meta.typoDescender ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>typo line gap</span>
-            <span className={styles.statValue}>{meta.typoLineGap ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>win ascent</span>
-            <span className={styles.statValue}>{meta.winAscent ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>win descent</span>
-            <span className={styles.statValue}>{meta.winDescent ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.widthClass')}</span>
-            <span className={styles.statValue}>{meta.widthClass ?? '—'}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t('property.vendorId')}</span>
-            <span className={styles.statValue}>{meta.vendorId ?? '—'}</span>
-          </div>
-        </div>
-      </section>
-
-      {(meta.copyright || meta.designer || meta.manufacturer || meta.license) && (
+      {showDetails && (
         <section>
-          <h3 className={styles.sectionTitle}>{t('property.author')}</h3>
-          <div className={styles.list}>
-            {meta.manufacturer && (
-              <div className={styles.row}>
-                <span className={styles.rowLabel}>{t('property.manufacturer')}</span>
-                <span className={styles.rowValue}>{meta.manufacturer}</span>
-              </div>
-            )}
-            {meta.designer && (
-              <div className={styles.row}>
-                <span className={styles.rowLabel}>{t('property.designer')}</span>
-                <span className={styles.rowValue}>{meta.designer}</span>
-              </div>
-            )}
-            {meta.copyright && (
-              <div className={styles.row}>
-                <span className={styles.rowLabel}>{t('property.copyright')}</span>
-                <span className={styles.rowValue}>{meta.copyright}</span>
-              </div>
-            )}
-            {meta.license && (
-              <div className={styles.row}>
-                <span className={styles.rowLabel}>{t('property.license')}</span>
-                <span className={styles.rowValue}>{meta.license}</span>
-              </div>
-            )}
+          <h3 className={styles.sectionTitle}>{t('property.extended')}</h3>
+          <div className={styles.stats}>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.italicAngle')}</span>
+              <span className={styles.statValue}>{meta.italicAngle ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.xHeight')}</span>
+              <span className={styles.statValue}>{meta.xHeight ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.capHeight')}</span>
+              <span className={styles.statValue}>{meta.capHeight ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.underlinePos')}</span>
+              <span className={styles.statValue}>{meta.underlinePosition ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.underlineThick')}</span>
+              <span className={styles.statValue}>{meta.underlineThickness ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.strikePos')}</span>
+              <span className={styles.statValue}>{meta.strikethroughPosition ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.strikeThick')}</span>
+              <span className={styles.statValue}>{meta.strikethroughThickness ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>typo ascender</span>
+              <span className={styles.statValue}>{meta.typoAscender ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>typo descender</span>
+              <span className={styles.statValue}>{meta.typoDescender ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>typo line gap</span>
+              <span className={styles.statValue}>{meta.typoLineGap ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>win ascent</span>
+              <span className={styles.statValue}>{meta.winAscent ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>win descent</span>
+              <span className={styles.statValue}>{meta.winDescent ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.widthClass')}</span>
+              <span className={styles.statValue}>{meta.widthClass ?? '—'}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('property.vendorId')}</span>
+              <span className={styles.statValue}>{meta.vendorId ?? '—'}</span>
+            </div>
+          </div>
+
+          {(meta.copyright || meta.designer || meta.manufacturer || meta.license || meta.trademark || meta.description) && (
+            <div className={styles.list} style={{ marginTop: 12 }}>
+              {meta.manufacturer && (
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>{t('property.manufacturer')}</span>
+                  <span className={styles.rowValue}>{meta.manufacturer}</span>
+                </div>
+              )}
+              {meta.designer && (
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>{t('property.designer')}</span>
+                  <span className={styles.rowValue}>{meta.designer}</span>
+                </div>
+              )}
+              {meta.license && (
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>{t('property.license')}</span>
+                  <span className={styles.rowValue}>{meta.license}</span>
+                </div>
+              )}
+              {meta.trademark && (
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>{t('property.trademark')}</span>
+                  <span className={styles.rowValue}>{meta.trademark}</span>
+                </div>
+              )}
+              {meta.description && (
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>{t('property.description')}</span>
+                  <span className={styles.rowValue}>{meta.description}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={styles.list} style={{ marginTop: 12 }}>
+            {[
+              [t('property.postscriptName'), meta.postscriptName],
+              [t('property.uniqueId'), meta.uniqueId],
+              [t('property.preferredFamily'), meta.preferredFamily],
+              [t('property.preferredSubfamily'), meta.preferredSubfamily],
+              [t('property.compatibleFullName'), meta.compatibleFullName],
+              [t('property.sampleText'), meta.sampleText],
+              [t('property.fontRevision'), meta.fontRevision],
+              [t('property.created'), meta.created ? new Date(meta.created).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en') : null],
+              [t('property.modified'), meta.modified ? new Date(meta.modified).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en') : null],
+              [t('property.headFlags'), meta.headFlags],
+              [t('property.lowestRecPPEM'), meta.lowestRecPPEM],
+              [t('property.advanceWidthMax'), meta.advanceWidthMax],
+              [t('property.minLeftSideBearing'), meta.minLeftSideBearing],
+              [t('property.minRightSideBearing'), meta.minRightSideBearing],
+              [t('property.xMaxExtent'), meta.xMaxExtent],
+              [t('property.caretSlopeRise'), meta.caretSlopeRise],
+              [t('property.caretSlopeRun'), meta.caretSlopeRun],
+              [t('property.caretOffset'), meta.caretOffset],
+              [t('property.hheaLineGap'), meta.hheaLineGap],
+              [t('property.numberOfHMetrics'), meta.numberOfHMetrics],
+              [t('property.maxPoints'), meta.maxPoints],
+              [t('property.maxContours'), meta.maxContours],
+              [t('property.maxCompositePoints'), meta.maxCompositePoints],
+              [t('property.maxCompositeContours'), meta.maxCompositeContours],
+              [t('property.maxZones'), meta.maxZones],
+              [t('property.maxTwilightPoints'), meta.maxTwilightPoints],
+              [t('property.maxStorage'), meta.maxStorage],
+              [t('property.maxFunctionDefs'), meta.maxFunctionDefs],
+              [t('property.maxInstructionDefs'), meta.maxInstructionDefs],
+              [t('property.maxStackElements'), meta.maxStackElements],
+              [t('property.maxSizeOfInstructions'), meta.maxSizeOfInstructions],
+              [t('property.maxComponentElements'), meta.maxComponentElements],
+              [t('property.maxComponentDepth'), meta.maxComponentDepth],
+              [t('property.fsType'), meta.fsType],
+              [t('property.fsSelection'), meta.fsSelection],
+              [t('property.firstCharIndex'), meta.firstCharIndex],
+              [t('property.lastCharIndex'), meta.lastCharIndex],
+              [t('property.unicodeRanges'), meta.unicodeRanges?.join('，')],
+              [t('property.codePageRanges'), meta.codePageRanges?.join('，')],
+              [t('property.panose'), meta.panose],
+              [t('property.defaultChar'), meta.defaultChar],
+              [t('property.breakChar'), meta.breakChar],
+              [t('property.maxContext'), meta.maxContext],
+              [t('property.isFixedPitch'), meta.isFixedPitch === null ? null : meta.isFixedPitch ? (lang === 'zh' ? '是' : 'Yes') : (lang === 'zh' ? '否' : 'No')],
+              [t('property.minMemType42'), meta.minMemType42],
+              [t('property.maxMemType42'), meta.maxMemType42],
+              [t('property.minMemType1'), meta.minMemType1],
+              [t('property.maxMemType1'), meta.maxMemType1],
+              [t('property.postNumGlyphs'), meta.postNumGlyphs],
+              [t('property.kerningPairs'), meta.kerningPairs],
+            ]
+              .filter(([, value]) => value !== null && value !== undefined && value !== '')
+              .map(([label, value]) => (
+                <div className={styles.row} key={String(label)}>
+                  <span className={styles.rowLabel}>{label}</span>
+                  <span className={styles.rowValue}>{String(value)}</span>
+                </div>
+              ))}
           </div>
         </section>
       )}
