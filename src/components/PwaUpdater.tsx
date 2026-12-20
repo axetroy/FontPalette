@@ -12,8 +12,9 @@ export function PwaUpdater() {
     let registration: ServiceWorkerRegistration | undefined;
     const register = async () => {
       try {
-        registration = await navigator.serviceWorker.register('/sw.js', {
-          scope: '/',
+        const swUrl = `${import.meta.env.BASE_URL}sw.js`;
+        registration = await navigator.serviceWorker.register(swUrl, {
+          scope: import.meta.env.BASE_URL,
           updateViaCache: 'none',
         });
       } catch (err) {
