@@ -187,6 +187,9 @@ importers:
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
+      woff-lib:
+        specifier: ^0.2.0
+        version: 0.2.0
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1
@@ -1426,6 +1429,10 @@ packages:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
+  brotli-lib@0.2.0:
+    resolution: {integrity: sha512-uV/AsyFuWUUsCCsDVcQ3Klbb9iz5bTRRvkjrYo0xDemwLb4AJIwJLwqRJFZIJO9TEdT7ZfpPqkVuGtWTFS2PeQ==}
+    engines: {node: '>=12'}
+
   browserslist@4.29.6:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
@@ -2544,6 +2551,10 @@ packages:
     resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
     engines: {node: '>=8'}
     hasBin: true
+
+  woff-lib@0.2.0:
+    resolution: {integrity: sha512-cZBEh8/skVZiuniM/6KoasSFxVeKp5Sz8eTbJttMdz5/c9ZH0N+vuascTwYnO5LYgTVL6RPIFdt+B0p9O92YLA==}
+    engines: {node: '>=16'}
 
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
@@ -3902,6 +3913,8 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
+  brotli-lib@0.2.0: {}
+
   browserslist@4.29.6:
     dependencies:
       baseline-browser-mapping: 2.11.45
@@ -5196,6 +5209,10 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  woff-lib@0.2.0:
+    dependencies:
+      brotli-lib: 0.2.0
 
   word-wrap@1.2.5: {}
 

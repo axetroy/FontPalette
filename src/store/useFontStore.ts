@@ -207,11 +207,6 @@ export const useFontStore = create<FontState>()((set, get) => {
   const parseSingleFile = async (file: File): Promise<void> => {
     const detected = await detectFormat(file);
 
-    if (detected === 'woff2') {
-      get().pushToast(translate('toast.unsupportedWoff2', { name: file.name }), 'error');
-      return;
-    }
-
     if (get().fonts.length + get().loadingCount >= MAX_FONTS) {
       get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
       return;
@@ -283,7 +278,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       if (list.length === 0) return;
 
       // MAX_FILE_SIZE imported from constants
-      const acceptedExt = ['.ttf', '.otf', '.woff'];
+      const acceptedExt = ['.ttf', '.otf', '.woff', '.woff2'];
       const valid: File[] = [];
       for (const file of list) {
         const lower = file.name.toLowerCase();
@@ -452,7 +447,13 @@ export const useFontStore = create<FontState>()((set, get) => {
         const cssFamily = await registerCssFont(id, buffer, meta);
         const path = trimmed.split('?')[0].split('#')[0].toLowerCase();
         const format: FontFormat =
-          path.endsWith('.woff') ? 'woff' : path.endsWith('.otf') ? 'otf' : 'ttf';
+          path.endsWith('.woff2')
+            ? 'woff2'
+            : path.endsWith('.woff')
+              ? 'woff'
+              : path.endsWith('.otf')
+                ? 'otf'
+                : 'ttf';
         const font: LoadedFont = {
           id,
           fileName: (trimmed.split('?')[0].split('/').pop() || 'font'),

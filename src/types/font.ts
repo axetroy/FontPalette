@@ -9,7 +9,7 @@ export type LayoutMode = 'side' | 'row' | 'overlap';
 /** canvas：opentype.js 字形路径绘制；css：浏览器字体引擎渲染 */
 export type RenderMode = 'canvas' | 'css';
 export type BgMode = 'light' | 'dark' | 'custom';
-export type FontFormat = 'ttf' | 'otf' | 'woff';
+export type FontFormat = 'ttf' | 'otf' | 'woff' | 'woff2';
 
 export interface CoverageItem {
   key: LanguageKey;

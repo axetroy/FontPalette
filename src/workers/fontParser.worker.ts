@@ -1,4 +1,5 @@
 import * as opentype from 'opentype.js';
+import { woff2Decode } from 'woff-lib/woff2/decode';
 import { buildCharRanges, computeCoverage } from '../data/coverage';
 import { ensureFontRenderable } from '../engine/fontShaping';
 import { computeLineMetrics } from '../engine/textMetrics';
@@ -220,12 +221,19 @@ function buildLayout(font: opentype.Font, text: string, fontSize: number, maxWid
   };
 }
 
-ctx.onmessage = (event: MessageEvent<WorkerRequest>) => {
+ctx.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const message = event.data;
 
   if (message.type === 'parse') {
     try {
-      const font = opentype.parse(message.buffer);
+      const head = new Uint8Array(message.buffer, 0, 4);
+      const tag = String.fromCharCode(head[0], head[1], head[2], head[3]);
+      let buffer = message.buffer;
+      if (tag === 'wOF2') {
+        const decoded = await woff2Decode(message.buffer);
+        buffer = decoded.buffer.slice(decoded.byteOffset, decoded.byteOffset + decoded.byteLength) as ArrayBuffer;
+      }
+      const font = opentype.parse(buffer);
       ensureFontRenderable(font);
       fonts.set(message.id, font);
       ctx.postMessage({ type: 'parse-result', id: message.id, ok: true, meta: readMeta(font) });

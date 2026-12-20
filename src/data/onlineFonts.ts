@@ -5,7 +5,7 @@ export interface OnlineFont {
   style: string;
   weight: number;
   url: string;
-  format: 'woff' | 'ttf' | 'otf';
+  format: 'woff' | 'woff2' | 'ttf' | 'otf';
   category: string;
 }
 
