@@ -100,6 +100,13 @@ export function UploadZone() {
         onDrop={handleDrop}
         disabled={full}
         aria-label={t('upload.aria')}
+        aria-describedby="upload-help"
+        onKeyDown={(event) => {
+          if ((event.key === 'Enter' || event.key === ' ') && !full) {
+            event.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
       >
         <UploadIcon />
         <span className={styles.title}>{title}</span>
@@ -107,7 +114,7 @@ export function UploadZone() {
           {full ? t('upload.removeOne') : t('upload.clickOrDrop')}
         </span>
         {loadingCount > 0 && (
-          <span className={styles.loading} role="status">
+          <span className={styles.loading} role="status" aria-live="polite">
             <span className={styles.dots} aria-hidden="true">
               <span />
               <span />
@@ -116,6 +123,9 @@ export function UploadZone() {
             {t('upload.parsing', { n: loadingCount })}
           </span>
         )}
+        <span id="upload-help" className={styles.srOnly}>
+          {t('upload.clickOrDrop')}. {t('upload.aria')}
+        </span>
       </button>
 
       {recent.length > 0 && (
