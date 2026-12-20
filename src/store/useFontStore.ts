@@ -114,11 +114,25 @@ function unregisterCssFont(family: string | null): void {
 
 let toastSeq = 0;
 
+export interface SystemFontEntry {
+  id: string;
+  family: string;
+  fullName: string;
+  style: string;
+  weight: number;
+  fontData: any;
+}
+
 export interface FontState {
   fonts: LoadedFont[];
   selectedFontId: string | null;
   loadingCount: number;
   builtinLoadingIds: string[];
+  systemFonts: SystemFontEntry[];
+  systemFontScanning: boolean;
+  systemFontError: string | null;
+  systemFontQuery: string;
+  systemLoadingIds: string[];
   previewText: string;
   activePreset: TextPresetKey;
   fontSize: number;
@@ -131,6 +145,10 @@ export interface FontState {
 
   addFiles: (files: File[]) => void;
   addBuiltinFont: (id: string) => Promise<void>;
+  scanSystemFonts: () => Promise<void>;
+  setSystemFontQuery: (query: string) => void;
+  addSystemFont: (entry: SystemFontEntry) => Promise<void>;
+  addSystemFontByName: (name: string) => Promise<void>;
   removeFont: (id: string) => void;
   clearFonts: () => void;
   selectFont: (id: string) => void;
@@ -221,6 +239,11 @@ export const useFontStore = create<FontState>()((set, get) => {
     selectedFontId: null,
     loadingCount: 0,
     builtinLoadingIds: [],
+    systemFonts: [],
+    systemFontScanning: false,
+    systemFontError: null,
+    systemFontQuery: '',
+    systemLoadingIds: [],
     previewText: getPreset('en').text,
     activePreset: 'en',
     fontSize: 32,
@@ -304,6 +327,129 @@ export const useFontStore = create<FontState>()((set, get) => {
         get().pushToast(`内置字体「${builtin.family}」加载失败，请刷新页面重试`, 'error');
       } finally {
         set((s) => ({ builtinLoadingIds: s.builtinLoadingIds.filter((item) => item !== id) }));
+      }
+    },
+
+    scanSystemFonts: async () => {
+      if (typeof window === 'undefined' || typeof (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts !== 'function') {
+        set({ systemFontError: '当前浏览器不支持系统字体扫描，请使用手动输入' });
+        return;
+      }
+      set({ systemFontScanning: true, systemFontError: null });
+      try {
+        const fonts = await (window as unknown as { queryLocalFonts: () => Promise<any[]> }).queryLocalFonts();
+        const seen = new Set<string>();
+        const entries: SystemFontEntry[] = [];
+        fonts.forEach((font: any, index: number) => {
+          const key = `${font.family}|${font.style}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          entries.push({
+            id: `system_${index}`,
+            family: font.family,
+            fullName: font.fullName || font.family,
+            style: font.style || 'Regular',
+            weight: typeof font.weight === 'number' ? font.weight : 400,
+            fontData: font,
+          });
+        });
+        entries.sort((a, b) => a.family.localeCompare(b.family));
+        set({ systemFonts: entries, systemFontScanning: false });
+      } catch {
+        set({ systemFontScanning: false, systemFontError: '扫描失败或权限被拒绝' });
+      }
+    },
+
+    setSystemFontQuery: (query) => set({ systemFontQuery: query }),
+
+    addSystemFont: async (entry) => {
+      const state = get();
+      if (state.fonts.some((font) => font.id === entry.id)) return;
+      if (state.fonts.length + state.loadingCount + state.systemLoadingIds.length >= MAX_FONTS) {
+        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+      set((s) => ({ systemLoadingIds: [...s.systemLoadingIds, entry.id] }));
+      try {
+        const blob = await entry.fontData.blob();
+        const buffer = await blob.arrayBuffer();
+        const meta = await parseFontInWorker(entry.id, buffer);
+        if (get().fonts.length >= MAX_FONTS) {
+          removeWorkerFont(entry.id);
+          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+          return;
+        }
+        const cssFamily = await registerCssFont(entry.id, buffer, meta);
+        const font: LoadedFont = {
+          id: entry.id,
+          fileName: entry.family,
+          fileSize: buffer.byteLength,
+          format: 'ttf',
+          meta,
+          cssFamily,
+          addedAt: Date.now(),
+        };
+        set((s) => ({
+          fonts: [...s.fonts, font],
+          selectedFontId: s.selectedFontId ?? entry.id,
+          systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id),
+        }));
+        get().pushToast(`已添加系统字体「${meta.fontFamily}」`, 'success');
+      } catch {
+        removeWorkerFont(entry.id);
+        set((s) => ({ systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id) }));
+        get().pushToast(`系统字体「${entry.family}」加载失败`, 'error');
+      }
+    },
+
+    addSystemFontByName: async (name) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      const id = `cssfont_${trimmed.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      const state = get();
+      if (state.fonts.some((font) => font.id === id)) {
+        state.pushToast(`「${trimmed}」已添加`, 'info');
+        return;
+      }
+      if (state.fonts.length >= MAX_FONTS) {
+        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+      const family = `FP_${id}`;
+      try {
+        const face = new FontFace(family, `local("${trimmed}")`);
+        await face.load();
+        document.fonts.add(face);
+        const meta: FontMeta = {
+          fontFamily: trimmed,
+          subfamily: 'Regular',
+          style: 'Regular',
+          weight: 400,
+          version: '',
+          fullName: trimmed,
+          numGlyphs: 0,
+          unitsPerEm: 1000,
+          ascender: 800,
+          descender: -200,
+          coverage: [],
+          charRanges: [],
+        };
+        const font: LoadedFont = {
+          id,
+          fileName: trimmed,
+          fileSize: 0,
+          format: 'ttf',
+          meta,
+          cssFamily: family,
+          addedAt: Date.now(),
+        };
+        set((s) => ({
+          fonts: [...s.fonts, font],
+          selectedFontId: s.selectedFontId ?? id,
+        }));
+        get().pushToast(`已按名称添加「${trimmed}」（仅预览）`, 'success');
+      } catch {
+        get().pushToast(`无法加载系统字体「${trimmed}」`, 'error');
       }
     },
 
