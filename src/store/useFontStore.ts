@@ -112,6 +112,24 @@ function unregisterCssFont(family: string | null): void {
   targets.forEach((face) => document.fonts.delete(face));
 }
 
+function extractFontBuffers(buffer: ArrayBuffer): ArrayBuffer[] {
+  try {
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer, 0, 4);
+    const tag = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+    if (tag !== 'ttcf') return [buffer];
+    const numFonts = view.getUint32(8);
+    const offsets: number[] = [];
+    for (let i = 0; i < numFonts; i++) {
+      offsets.push(view.getUint32(12 + i * 4));
+    }
+    if (offsets.length === 0) return [buffer];
+    return offsets.map((offset) => buffer.slice(offset));
+  } catch {
+    return [buffer];
+  }
+}
+
 let toastSeq = 0;
 
 export interface SystemFontEntry {
@@ -372,7 +390,28 @@ export const useFontStore = create<FontState>()((set, get) => {
       set((s) => ({ systemLoadingIds: [...s.systemLoadingIds, entry.id] }));
       try {
         const blob = await entry.fontData.blob();
-        const buffer = await blob.arrayBuffer();
+        const rawBuffer = await blob.arrayBuffer();
+        const candidates = extractFontBuffers(rawBuffer);
+        const results: { buf: ArrayBuffer; meta: FontMeta }[] = [];
+        for (let i = 0; i < candidates.length; i++) {
+          const tempId = `${entry.id}_cand${i}`;
+          try {
+            const meta = await parseFontInWorker(tempId, candidates[i]);
+            results.push({ buf: candidates[i], meta });
+          } catch {
+            removeWorkerFont(tempId);
+          }
+        }
+        if (results.length === 0) throw new Error('字体解析失败');
+        let best = results[0];
+        for (const result of results) {
+          if (entry.weight && result.meta.weight === entry.weight) {
+            best = result;
+            break;
+          }
+        }
+        results.forEach((_, i) => removeWorkerFont(`${entry.id}_cand${i}`));
+        const buffer = best.buf;
         const meta = await parseFontInWorker(entry.id, buffer);
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(entry.id);
@@ -395,10 +434,12 @@ export const useFontStore = create<FontState>()((set, get) => {
           systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id),
         }));
         get().pushToast(`已添加系统字体「${meta.fontFamily}」`, 'success');
-      } catch {
+      } catch (err) {
         removeWorkerFont(entry.id);
         set((s) => ({ systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id) }));
-        get().pushToast(`系统字体「${entry.family}」加载失败`, 'error');
+        const message = err instanceof Error ? err.message : '未知错误';
+        console.error('system font load failed', entry.family, err);
+        get().pushToast(`系统字体「${entry.family}」加载失败：${message}`, 'error');
       }
     },
 
