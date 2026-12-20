@@ -54,7 +54,7 @@ function saveRecent(list: RecentFont[]): void {
 
 type DetectedFormat = FontFormat | 'unknown';
 
-async function detectFormat(file: File): Promise<DetectedFormat> {
+export async function detectFormat(file: File): Promise<DetectedFormat> {
   const lowerName = file.name.toLowerCase();
   if (lowerName.endsWith('.woff2')) return 'woff2';
 
@@ -81,6 +81,14 @@ async function detectFormat(file: File): Promise<DetectedFormat> {
   if (lowerName.endsWith('.woff')) return 'woff';
   if (lowerName.endsWith('.ttf')) return 'ttf';
   return 'unknown';
+}
+
+export function detectFontFormatFromUrl(url: string): FontFormat {
+  const path = url.trim().split('?')[0].split('#')[0].toLowerCase();
+  if (path.endsWith('.woff2')) return 'woff2';
+  if (path.endsWith('.woff')) return 'woff';
+  if (path.endsWith('.otf')) return 'otf';
+  return 'ttf';
 }
 
 async function registerCssFont(id: string, buffer: ArrayBuffer, meta: FontMeta): Promise<string | null> {
@@ -445,15 +453,7 @@ export const useFontStore = create<FontState>()((set, get) => {
           return;
         }
         const cssFamily = await registerCssFont(id, buffer, meta);
-        const path = trimmed.split('?')[0].split('#')[0].toLowerCase();
-        const format: FontFormat =
-          path.endsWith('.woff2')
-            ? 'woff2'
-            : path.endsWith('.woff')
-              ? 'woff'
-              : path.endsWith('.otf')
-                ? 'otf'
-                : 'ttf';
+        const format = detectFontFormatFromUrl(trimmed);
         const font: LoadedFont = {
           id,
           fileName: (trimmed.split('?')[0].split('/').pop() || 'font'),

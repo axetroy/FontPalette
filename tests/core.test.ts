@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as opentype from 'opentype.js';
+import { woff2Decode } from 'woff-lib/woff2/decode';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_FONTS, getBuiltinFont } from '../src/data/builtinFonts';
 import {
@@ -15,7 +16,7 @@ import {
 } from '../src/data/coverage';
 import { ensureFontRenderable } from '../src/engine/fontShaping';
 import { computeLineMetrics, getFontLineMetrics } from '../src/engine/textMetrics';
-import { useFontStore } from '../src/store/useFontStore';
+import { detectFontFormatFromUrl, detectFormat, useFontStore } from '../src/store/useFontStore';
 import {
   containsComplexScript,
   getPreset,
@@ -320,5 +321,51 @@ describe('colors', () => {
     expect(new Set(light).size).toBe(4);
     expect(new Set(dark).size).toBe(4);
     expect(light).not.toEqual(dark);
+  });
+});
+
+describe('font format detection', () => {
+  it('detects WOFF2 from extension and magic bytes', async () => {
+    const byExt = new File([new Uint8Array([0, 0, 0, 0])], 'sample.woff2');
+    expect(await detectFormat(byExt)).toBe('woff2');
+
+    const magic = new Uint8Array([0x77, 0x4f, 0x46, 0x32]); // wOF2
+    const byMagic = new File([magic], 'sample.bin');
+    expect(await detectFormat(byMagic)).toBe('woff2');
+  });
+
+  it('detects WOFF, OTF and TTF', async () => {
+    const woff = new File([new Uint8Array([0x77, 0x4f, 0x46, 0x46])], 'sample.woff');
+    expect(await detectFormat(woff)).toBe('woff');
+
+    const otf = new File([new Uint8Array([0x4f, 0x54, 0x54, 0x4f])], 'sample.otf');
+    expect(await detectFormat(otf)).toBe('otf');
+
+    const ttf = new File([new Uint8Array([0x00, 0x01, 0x00, 0x00])], 'sample.ttf');
+    expect(await detectFormat(ttf)).toBe('ttf');
+  });
+
+  it('detects format from URLs', () => {
+    expect(detectFontFormatFromUrl('https://example.com/font.woff2?x=1#y')).toBe('woff2');
+    expect(detectFontFormatFromUrl('https://example.com/font.woff')).toBe('woff');
+    expect(detectFontFormatFromUrl('https://example.com/font.otf')).toBe('otf');
+    expect(detectFontFormatFromUrl('https://example.com/font.ttf')).toBe('ttf');
+    expect(detectFontFormatFromUrl('https://example.com/font')).toBe('ttf');
+  });
+});
+
+describe('woff2 decoding', () => {
+  it('decodes and parses a real WOFF2 font', async () => {
+    const filePath = path.resolve(process.cwd(), 'node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2');
+    const nodeBuffer = readFileSync(filePath);
+    const decoded = await woff2Decode(nodeBuffer);
+    const arrayBuffer = decoded.buffer.slice(
+      decoded.byteOffset,
+      decoded.byteOffset + decoded.byteLength,
+    ) as ArrayBuffer;
+    const parsed = opentype.parse(arrayBuffer);
+
+    expect(parsed.numGlyphs).toBeGreaterThan(0);
+    expect(parsed.unitsPerEm).toBeGreaterThan(0);
   });
 });
