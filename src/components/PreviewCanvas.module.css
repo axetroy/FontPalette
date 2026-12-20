@@ -40,6 +40,30 @@
   border-bottom: 2px dashed var(--border);
 }
 
+.panelHeadActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.propertyButton {
+  padding: 2px 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-primary-strong);
+  background: #fff;
+  border: 1px solid var(--accent-primary-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.propertyButton:hover {
+  color: #fff;
+  background: var(--accent-primary-strong);
+}
+
 .fontName {
   min-width: 0;
   overflow: hidden;

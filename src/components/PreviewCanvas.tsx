@@ -143,7 +143,17 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
         <span className={styles.fontName} title={font.meta.fontFamily}>
           {font.meta.fontFamily}
         </span>
-        <span className={styles.subfamily}>{font.meta.subfamily}</span>
+        <div className={styles.panelHeadActions}>
+          <span className={styles.subfamily}>{font.meta.subfamily}</span>
+          <button
+            type="button"
+            className={styles.propertyButton}
+            onClick={() => useFontStore.getState().selectFont(font.id)}
+            aria-label={`查看 ${font.meta.fontFamily} 的属性`}
+          >
+            属性
+          </button>
+        </div>
       </header>
 
       {renderMode === 'css' ? (
