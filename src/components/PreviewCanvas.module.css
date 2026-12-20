@@ -99,10 +99,8 @@
   display: inline-block;
   width: 0.6em;
   height: 0.8em;
-  margin: 0 0.05em;
   vertical-align: baseline;
-  border: 1px solid currentColor;
-  border-radius: 2px;
+  outline: 1px solid currentColor;
   opacity: 0.85;
 }
 

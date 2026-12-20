@@ -116,8 +116,9 @@ export function drawTextLayout(
     } catch { /* fallback to formula */ }
   }
   const lineStep = layout.metrics.lineHeight;
-  const boxWidth = layout.metrics.ascent * 0.6;
-  const boxHeight = layout.metrics.ascent * 0.8;
+  const fontSize = parseFloat(layout.fontSpec.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? '16');
+  const boxWidth = fontSize * 0.6;
+  const boxHeight = fontSize * 0.8;
   for (const line of layout.lines) {
     if (layout.isRtl || missing.size === 0) {
       ctx.fillText(line, drawX, baseline);
@@ -127,7 +128,7 @@ export function drawTextLayout(
         if (missing.has(ch)) {
           ctx.strokeStyle = color;
           ctx.lineWidth = 1;
-          ctx.strokeRect(x, baseline - boxHeight, boxWidth, boxHeight);
+          ctx.strokeRect(x - 0.5, baseline - boxHeight - 0.5, boxWidth + 1, boxHeight + 1);
           x += boxWidth;
         } else {
           ctx.fillText(ch, x, baseline);
