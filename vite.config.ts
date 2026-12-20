@@ -1,10 +1,21 @@
 import { defineConfig } from 'vitest/config';
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
+const gitCommit = execSync('git rev-parse --short HEAD').toString().trim();
+const gitUpdatedAt = execSync('git log -1 --format=%cI').toString().trim();
 
 // base: './' 让构建产物使用相对路径，可直接部署到 GitHub Pages 的项目子路径
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __GIT_COMMIT__: JSON.stringify(gitCommit),
+    __GIT_UPDATED_AT__: JSON.stringify(gitUpdatedAt),
+  },
   plugins: [
     react(),
     VitePWA({

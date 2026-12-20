@@ -11,6 +11,7 @@ export const zh = {
     online: '在线',
     fontList: '已添加的字体',
     addedFonts: '已添加字体',
+    versionInfo: '版本 v{version} · 提交 {hash} · 更新时间 {time}',
   },
   toolbar: {
     presets: '语种预设',

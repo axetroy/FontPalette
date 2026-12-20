@@ -27,6 +27,13 @@ export default function App() {
   );
   const hasFonts = fonts.length > 0;
   const { t, lang, setLang } = useI18n();
+  const updatedTime = new Date(__GIT_UPDATED_AT__).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system' | 'online'>(() => {
     try {
       const v = localStorage.getItem('fontpalette.sourceTab');
@@ -113,6 +120,9 @@ export default function App() {
               Font<span>Palette</span>
             </h1>
             <p className={styles.tagline}>{t('app.tagline')}</p>
+            <p className={styles.versionInfo}>
+              {t('app.versionInfo', { version: __APP_VERSION__, hash: __GIT_COMMIT__, time: updatedTime })}
+            </p>
           </div>
         </div>
         <div className={styles.headerActions}>

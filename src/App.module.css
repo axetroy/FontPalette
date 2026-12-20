@@ -240,3 +240,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.versionInfo {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}

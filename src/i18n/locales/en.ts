@@ -13,6 +13,7 @@ export const en: Locale = {
     online: 'Online',
     fontList: 'Added fonts',
     addedFonts: 'Added fonts',
+    versionInfo: 'Version v{version} · Commit {hash} · Updated {time}',
   },
   toolbar: {
     presets: 'Language presets',
