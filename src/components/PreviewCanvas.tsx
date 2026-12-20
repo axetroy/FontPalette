@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
 import { getOverlapColors, pickTextColor, resolveBgColor } from '../engine/color';
 import { drawFontPanel, drawOverlapPanel, type PreviewParams } from '../engine/renderer';
 import {
@@ -13,6 +13,32 @@ import { useFontStore } from '../store/useFontStore';
 import { useI18n } from '../i18n';
 import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
+
+type DrawTask = { run: () => void; cancelled: boolean };
+const drawQueue: DrawTask[] = [];
+let drawingScheduled = false;
+
+function scheduleDraw(run: () => void): () => void {
+  const task: DrawTask = { run, cancelled: false };
+  drawQueue.push(task);
+  if (!drawingScheduled) {
+    drawingScheduled = true;
+    const tick = () => {
+      const next = drawQueue.shift();
+      if (!next) {
+        drawingScheduled = false;
+        return;
+      }
+      if (!next.cancelled) next.run();
+      if (drawQueue.length > 0) window.requestAnimationFrame(tick);
+      else drawingScheduled = false;
+    };
+    window.requestAnimationFrame(tick);
+  }
+  return () => {
+    task.cancelled = true;
+  };
+}
 
 function useContainerWidth(): [RefCallback<HTMLDivElement>, number] {
   const [node, setNode] = useState<HTMLDivElement | null>(null);
@@ -132,11 +158,13 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
     font.cssFamily && width > 0 ? layoutText(font, params.text, params.fontSize, maxWidth) : null;
   const canvasHeight = browserLayout ? singlePanelHeight(browserLayout) : undefined;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
-    void drawFontPanel(canvas, font, params, width);
+    return scheduleDraw(() => {
+      void drawFontPanel(canvas, font, params, width);
+    });
   }, [renderMode, font, params.text, params.fontSize, params.bgColor, width]);
 
   return (
@@ -190,11 +218,13 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
   const [wrapRef, width] = useContainerWidth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (renderMode !== 'canvas') return;
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
-    void drawOverlapPanel(canvas, fonts, params, width);
+    return scheduleDraw(() => {
+      void drawOverlapPanel(canvas, fonts, params, width);
+    });
   }, [renderMode, fonts, params, params.text, params.fontSize, params.bgColor, width]);
 
   const colors = getOverlapColors(params.bgColor);
