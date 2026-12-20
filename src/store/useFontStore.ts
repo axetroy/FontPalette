@@ -142,6 +142,16 @@ function extractFontBuffers(buffer: ArrayBuffer): ArrayBuffer[] {
 
 let toastSeq = 0;
 
+function describeFontError(err: unknown): string {
+  if (err instanceof TypeError) return '网络错误或跨域限制（CORS）';
+  if (err instanceof Error) {
+    if (/HTTP \d+/.test(err.message)) return err.message;
+    if (/解析|parse|opentype/i.test(err.message)) return '字体文件可能已损坏或不受支持';
+    return err.message;
+  }
+  return '未知错误';
+}
+
 export interface SystemFontEntry {
   id: string;
   family: string;
@@ -175,7 +185,7 @@ export interface FontState {
   addFiles: (files: File[]) => void;
   addBuiltinFont: (id: string) => Promise<void>;
   addOnlineFont: (id: string) => Promise<void>;
-  addFontFromUrl: (url: string) => Promise<void>;
+  addFontFromUrl: (url: string) => Promise<boolean>;
   scanSystemFonts: () => Promise<void>;
   setSystemFontQuery: (query: string) => void;
   addSystemFont: (entry: SystemFontEntry) => Promise<void>;
@@ -429,7 +439,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         get().pushToast(translate('toast.onlineAdded', { name: meta.fontFamily }), 'success');
       } catch (err) {
         removeWorkerFont(fontId);
-        const message = err instanceof Error ? err.message : '未知错误';
+        const message = describeFontError(err);
         console.error('online font load failed', online.family, err);
         set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
         get().pushToast(translate('toast.onlineFail', { name: online.family, message }), 'error');
@@ -438,22 +448,22 @@ export const useFontStore = create<FontState>()((set, get) => {
 
     addFontFromUrl: async (url) => {
       const trimmed = url.trim();
-      if (!trimmed) return;
+      if (!trimmed) return false;
       let parsed: URL;
       try {
         parsed = new URL(trimmed);
       } catch {
         get().pushToast(translate('toast.invalidUrl'), 'error');
-        return;
+        return false;
       }
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         get().pushToast(translate('toast.invalidUrl'), 'error');
-        return;
+        return false;
       }
       const state = get();
       if (state.fonts.length >= MAX_FONTS) {
         state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
-        return;
+        return false;
       }
       const id = `url_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       set((s) => ({ onlineLoadingIds: [...s.onlineLoadingIds, id] }));
@@ -470,7 +480,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(id);
           get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
-          return;
+          return false;
         }
         const cssFamily = await registerCssFont(id, buffer, meta);
         const format = detectFontFormatFromUrl(trimmed);
@@ -489,12 +499,13 @@ export const useFontStore = create<FontState>()((set, get) => {
           onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id),
         }));
         get().pushToast(translate('toast.urlAdded', { name: meta.fontFamily }), 'success');
+        return true;
       } catch (err) {
         removeWorkerFont(id);
-        const message = err instanceof Error ? err.message : '未知错误';
         console.error('font from url load failed', trimmed, err);
         set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
-        get().pushToast(translate('toast.urlFail', { message }), 'error');
+        get().pushToast(translate('toast.urlFail', { message: describeFontError(err) }), 'error');
+        return false;
       }
     },
 
@@ -590,7 +601,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         get().pushToast(translate('toast.systemAdded', { name: meta.fontFamily }), 'success');
       } catch (err) {
         removeWorkerFont(entry.id);
-        const message = err instanceof Error ? err.message : '未知错误';
+        const message = describeFontError(err);
         console.error('system font load failed', entry.family, err);
         // 解析失败时退化为 CSS-only 预览（使用字体 blob）
         try {

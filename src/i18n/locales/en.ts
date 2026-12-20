@@ -89,7 +89,7 @@ export const en: Locale = {
     download: 'Download',
     downloading: 'Downloading…',
     downloadAria: 'Download online font {family}',
-    urlPlaceholder: 'Enter font file URL (.woff/.ttf/.otf)',
+    urlPlaceholder: 'Enter font file URL (.woff/.woff2/.ttf/.otf)',
     addUrl: 'Add from URL',
     corsHint: 'The target must allow cross-origin download (CORS).',
   },

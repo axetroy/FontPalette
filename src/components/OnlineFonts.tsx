@@ -79,8 +79,9 @@ export function OnlineFonts() {
           onClick={() => {
             const value = url.trim();
             if (!value) return;
-            void addFontFromUrl(value);
-            setUrl('');
+            void addFontFromUrl(value).then((added) => {
+              if (added) setUrl('');
+            });
           }}
         >
           {t('online.addUrl')}

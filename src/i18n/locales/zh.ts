@@ -87,7 +87,7 @@ export const zh = {
     download: '下载',
     downloading: '下载中…',
     downloadAria: '下载在线字体 {family}',
-    urlPlaceholder: '输入字体文件 URL（.woff/.ttf/.otf）',
+    urlPlaceholder: '输入字体文件 URL（.woff/.woff2/.ttf/.otf）',
     addUrl: '从 URL 添加',
     corsHint: '需要目标地址允许跨域下载（CORS）。',
   },
