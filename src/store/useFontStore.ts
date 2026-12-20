@@ -436,9 +436,56 @@ export const useFontStore = create<FontState>()((set, get) => {
         get().pushToast(`已添加系统字体「${meta.fontFamily}」`, 'success');
       } catch (err) {
         removeWorkerFont(entry.id);
-        set((s) => ({ systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id) }));
         const message = err instanceof Error ? err.message : '未知错误';
         console.error('system font load failed', entry.family, err);
+        // 解析失败时退化为 CSS-only 预览（使用字体 blob）
+        try {
+          const blob = await entry.fontData.blob();
+          const url = URL.createObjectURL(blob);
+          const family = `FP_${entry.id}`;
+          const face = new FontFace(family, `url(${url})`, {
+            weight: entry.weight ? String(entry.weight) : 'normal',
+            style: /italic/i.test(entry.style) ? 'italic' : 'normal',
+          });
+          await face.load();
+          document.fonts.add(face);
+          const meta: FontMeta = {
+            fontFamily: entry.family,
+            subfamily: entry.style || 'Regular',
+            style: /italic/i.test(entry.style) ? 'Italic' : 'Regular',
+            weight: entry.weight || 400,
+            version: '',
+            fullName: entry.fullName || entry.family,
+            numGlyphs: 0,
+            unitsPerEm: 1000,
+            ascender: 800,
+            descender: -200,
+            coverage: [],
+            charRanges: [],
+          };
+          const font: LoadedFont = {
+            id: entry.id,
+            fileName: entry.family,
+            fileSize: blob.size,
+            format: 'ttf',
+            meta,
+            cssFamily: family,
+            addedAt: Date.now(),
+          };
+          set((s) => ({
+            fonts: [...s.fonts, font],
+            selectedFontId: s.selectedFontId ?? entry.id,
+            systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id),
+          }));
+          get().pushToast(
+            `系统字体「${entry.family}」已按 CSS 预览添加（Canvas 解析失败：${message}）`,
+            'info',
+          );
+          return;
+        } catch {
+          // ignore and fall through
+        }
+        set((s) => ({ systemLoadingIds: s.systemLoadingIds.filter((item) => item !== entry.id) }));
         get().pushToast(`系统字体「${entry.family}」加载失败：${message}`, 'error');
       }
     },
