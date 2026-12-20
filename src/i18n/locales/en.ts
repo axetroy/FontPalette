@@ -190,6 +190,8 @@ export const en: Locale = {
     postNumGlyphs: 'post glyph count',
     kerningPairs: 'Kerning pairs',
     unitsHint: 'ascender / descender are in font design units (unitsPerEm).',
+    applyToPage: 'Apply to current page',
+    resetPageFont: 'Reset page font',
     coverageAria: '{lang} character set coverage',
     status: { full: 'Supported', partial: 'Partial', none: 'Not supported' },
   },

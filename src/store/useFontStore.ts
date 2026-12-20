@@ -179,6 +179,7 @@ export interface FontState {
   customBgColor: string;
   layoutMode: LayoutMode;
   renderMode: RenderMode;
+  pageFontId: string | null;
   toasts: ToastItem[];
   recent: RecentFont[];
 
@@ -200,6 +201,7 @@ export interface FontState {
   setCustomBgColor: (color: string) => void;
   setLayoutMode: (mode: LayoutMode) => void;
   setRenderMode: (mode: RenderMode) => void;
+  setPageFont: (id: string | null) => void;
   removeRecent: (entry: RecentFont) => void;
   clearRecent: () => void;
   pushToast: (message: string, kind?: ToastItem['kind']) => void;
@@ -293,6 +295,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     customBgColor: '#ffe4ec',
     layoutMode: 'side',
     renderMode: 'canvas',
+    pageFontId: null,
     toasts: [],
     recent: loadRecent(),
 
@@ -753,6 +756,7 @@ export const useFontStore = create<FontState>()((set, get) => {
           state.selectedFontId === id ? (fonts[0]?.id ?? null) : state.selectedFontId;
         return { fonts, selectedFontId };
       });
+      if (get().pageFontId === id) get().setPageFont(null);
     },
 
     clearFonts: () => {
@@ -762,6 +766,7 @@ export const useFontStore = create<FontState>()((set, get) => {
         unregisterCssFont(font.cssFamily);
       });
       set({ fonts: [], selectedFontId: null, loadingCount: 0 });
+      get().setPageFont(null);
     },
 
     selectFont: (id) => set({ selectedFontId: id }),
@@ -787,6 +792,22 @@ export const useFontStore = create<FontState>()((set, get) => {
     setLayoutMode: (mode) => set({ layoutMode: mode }),
 
     setRenderMode: (mode) => set({ renderMode: mode }),
+
+    setPageFont: (id) => {
+      const font = id ? get().fonts.find((item) => item.id === id) ?? null : null;
+      if (typeof document !== 'undefined') {
+        const root = document.documentElement;
+        if (!font) {
+          root.style.removeProperty('--font-display');
+          root.style.removeProperty('--font-body');
+        } else {
+          const family = font.cssFamily ? `"${font.cssFamily}"` : `"${font.meta.fontFamily}"`;
+          root.style.setProperty('--font-display', `${family}, sans-serif`);
+          root.style.setProperty('--font-body', `${family}, sans-serif`);
+        }
+      }
+      set({ pageFontId: font ? id : null });
+    },
 
     removeRecent: (entry) => {
       const recent = get().recent.filter(

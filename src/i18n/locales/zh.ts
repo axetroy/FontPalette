@@ -188,6 +188,8 @@ export const zh = {
     postNumGlyphs: 'post 字形数',
     kerningPairs: 'Kerning 对数量',
     unitsHint: 'ascender / descender 以字体设计网格（unitsPerEm）为单位。',
+    applyToPage: '应用到当前页面',
+    resetPageFont: '恢复默认字体',
     coverageAria: '{lang}字符集覆盖度',
     status: { full: '支持', partial: '部分支持', none: '不支持' },
   },

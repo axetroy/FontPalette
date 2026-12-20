@@ -4,6 +4,7 @@ import {
 import type { LanguageSupport, LoadedFont } from '../types/font';
 import { useState } from 'react';
 import { useI18n } from '../i18n';
+import { useFontStore } from '../store/useFontStore';
 import styles from './PropertyPanel.module.css';
 
 interface PropertyPanelProps {
@@ -19,6 +20,9 @@ const BADGE_CLASS: Record<LanguageSupport, string> = {
 export function PropertyPanel({ font }: PropertyPanelProps) {
   const { t, lang } = useI18n();
   const [showDetails, setShowDetails] = useState(false);
+  const pageFontId = useFontStore((state) => state.pageFontId);
+  const setPageFont = useFontStore((state) => state.setPageFont);
+  const pageFontApplied = pageFontId === font.id;
   const { meta } = font;
   const supportedKeys = meta.coverage.filter((c) => c.status === 'full').map((c) => c.key);
   const supported = supportedKeys.map((k) => t(`languageLabels.${k}`));
@@ -38,6 +42,14 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
           {meta.weight !== null && <span className={styles.tag}>{t('property.weight', { w: meta.weight })}</span>}
           <span className={styles.tag}>{font.format.toUpperCase()}</span>
         </div>
+        <button
+          type="button"
+          className={styles.detailsToggle}
+          onClick={() => (pageFontApplied ? setPageFont(null) : setPageFont(font.id))}
+          aria-pressed={pageFontApplied}
+        >
+          {pageFontApplied ? t('property.resetPageFont') : t('property.applyToPage')}
+        </button>
       </header>
 
       <section>
