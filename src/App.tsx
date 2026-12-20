@@ -26,11 +26,12 @@ export default function App() {
 
   useEffect(() => {
     const handler = () => {
+      setHighlightProps(false);
       window.setTimeout(() => {
         propertyPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 50);
-      setHighlightProps(true);
-      window.setTimeout(() => setHighlightProps(false), 1200);
+        setHighlightProps(true);
+        window.setTimeout(() => setHighlightProps(false), 1500);
+      }, 60);
     };
     window.addEventListener('fontpalette:show-properties', handler);
     return () => window.removeEventListener('fontpalette:show-properties', handler);
