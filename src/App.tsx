@@ -30,7 +30,7 @@ export default function App() {
       window.setTimeout(() => {
         propertyPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         setHighlightProps(true);
-        window.setTimeout(() => setHighlightProps(false), 1500);
+        window.setTimeout(() => setHighlightProps(false), 2800);
       }, 60);
     };
     window.addEventListener('fontpalette:show-properties', handler);
