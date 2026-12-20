@@ -4,7 +4,7 @@ import { getPreset, LANGUAGE_PRESETS, MAX_FONTS, MAX_TEXT_LENGTH } from '../data
 import { translate } from '../i18n';
 import { parseFontInWorker, removeWorkerFont } from '../engine/fontWorkerClient';
 import { invalidateFontCache } from '../engine/pathCache';
-import { MAX_FILE_SIZE } from '../constants';
+import { LARGE_FONT_SIZE, MAX_FILE_SIZE, PARSE_TIMEOUT_MS } from '../constants';
 import type {
   BgMode,
   FontFormat,
@@ -224,8 +224,13 @@ export const useFontStore = create<FontState>()((set, get) => {
     const id = `font_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
     try {
+      if (file.size >= LARGE_FONT_SIZE) {
+        get().pushToast(translate('toast.largeFontParsing', { name: file.name }), 'info');
+      }
       const buffer = await file.arrayBuffer();
-      const meta = await parseFontInWorker(id, buffer);
+      const meta = await parseFontInWorker(id, buffer, {
+        timeoutMs: file.size >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+      });
 
       if (get().fonts.length >= MAX_FONTS) {
         removeWorkerFont(id);
@@ -341,7 +346,12 @@ export const useFontStore = create<FontState>()((set, get) => {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const buffer = await response.arrayBuffer();
-        const meta = await parseFontInWorker(fontId, buffer);
+        if (buffer.byteLength >= LARGE_FONT_SIZE) {
+          get().pushToast(translate('toast.largeFontParsing', { name: builtin.family }), 'info');
+        }
+        const meta = await parseFontInWorker(fontId, buffer, {
+          timeoutMs: buffer.byteLength >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+        });
 
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(fontId);
@@ -390,7 +400,12 @@ export const useFontStore = create<FontState>()((set, get) => {
         const response = await fetch(online.url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const buffer = await response.arrayBuffer();
-        const meta = await parseFontInWorker(fontId, buffer);
+        if (buffer.byteLength >= LARGE_FONT_SIZE) {
+          get().pushToast(translate('toast.largeFontParsing', { name: online.family }), 'info');
+        }
+        const meta = await parseFontInWorker(fontId, buffer, {
+          timeoutMs: buffer.byteLength >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+        });
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(fontId);
           get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
@@ -446,7 +461,12 @@ export const useFontStore = create<FontState>()((set, get) => {
         const response = await fetch(trimmed);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const buffer = await response.arrayBuffer();
-        const meta = await parseFontInWorker(id, buffer);
+        if (buffer.byteLength >= LARGE_FONT_SIZE) {
+          get().pushToast(translate('toast.largeFontParsing', { name: trimmed.split('/').pop() || 'font' }), 'info');
+        }
+        const meta = await parseFontInWorker(id, buffer, {
+          timeoutMs: buffer.byteLength >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+        });
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(id);
           get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
@@ -526,7 +546,9 @@ export const useFontStore = create<FontState>()((set, get) => {
         for (let i = 0; i < candidates.length; i++) {
           const tempId = `${entry.id}_cand${i}`;
           try {
-            const meta = await parseFontInWorker(tempId, candidates[i]);
+            const meta = await parseFontInWorker(tempId, candidates[i], {
+              timeoutMs: candidates[i].byteLength >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+            });
             results.push({ buf: candidates[i], meta });
           } catch {
             removeWorkerFont(tempId);
@@ -542,7 +564,9 @@ export const useFontStore = create<FontState>()((set, get) => {
         }
         results.forEach((_, i) => removeWorkerFont(`${entry.id}_cand${i}`));
         const buffer = best.buf;
-        const meta = await parseFontInWorker(entry.id, buffer);
+        const meta = await parseFontInWorker(entry.id, buffer, {
+          timeoutMs: buffer.byteLength >= LARGE_FONT_SIZE ? 60000 : PARSE_TIMEOUT_MS,
+        });
         if (get().fonts.length >= MAX_FONTS) {
           removeWorkerFont(entry.id);
           get().pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');

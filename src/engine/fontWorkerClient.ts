@@ -71,14 +71,42 @@ function getWorker(): Worker {
 }
 
 /** 在 Web Worker 中解析字体并返回元信息（不阻塞主线程） */
-export function parseFontInWorker(id: string, buffer: ArrayBuffer): Promise<FontMeta> {
+export function parseFontInWorker(
+  id: string,
+  buffer: ArrayBuffer,
+  options?: { timeoutMs?: number },
+): Promise<FontMeta> {
+  const timeoutMs = options?.timeoutMs ?? 30000;
   return new Promise((resolve, reject) => {
     pendingParses.set(id, { resolve, reject });
+    const timer = window.setTimeout(() => {
+      const pending = pendingParses.get(id);
+      if (!pending) return;
+      pendingParses.delete(id);
+      try {
+        getWorker().postMessage({ type: 'remove', id });
+      } catch {
+        // 忽略取消失败，避免影响主流程
+      }
+      reject(new Error('字体解析超时，请尝试较小的字体文件'));
+    }, timeoutMs);
+
+    const wrappedResolve = (meta: FontMeta) => {
+      window.clearTimeout(timer);
+      resolve(meta);
+    };
+    const wrappedReject = (error: Error) => {
+      window.clearTimeout(timer);
+      reject(error);
+    };
+    pendingParses.set(id, { resolve: wrappedResolve, reject: wrappedReject });
+
     try {
       // 不 transfer，保留主线程缓冲区用于 CSS Font Loading 对照
       getWorker().postMessage({ type: 'parse', id, buffer: buffer.slice(0) });
     } catch (err) {
       pendingParses.delete(id);
+      window.clearTimeout(timer);
       reject(err instanceof Error ? err : new Error('字体解析线程不可用'));
     }
   });
