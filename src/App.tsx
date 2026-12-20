@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BuiltinFonts } from './components/BuiltinFonts';
 import { SystemFonts } from './components/SystemFonts';
 import { CartoonA } from './components/CartoonA';
@@ -19,6 +20,7 @@ export default function App() {
     (state) => state.fonts.find((font) => font.id === state.selectedFontId) ?? state.fonts[0] ?? null,
   );
   const hasFonts = fonts.length > 0;
+  const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system'>('upload');
 
   return (
     <div className={styles.app}>
@@ -51,9 +53,40 @@ export default function App() {
 
       <main className={styles.main} data-has-props={selectedFont ? 'true' : 'false'}>
         <aside className={styles.sidebar}>
-          <UploadZone />
-          <BuiltinFonts />
-          <SystemFonts />
+          <div className={styles.sourceTabs} role="tablist" aria-label="字体来源">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceTab === 'upload'}
+              className={`${styles.sourceTab} ${sourceTab === 'upload' ? styles.sourceTabActive : ''}`}
+              onClick={() => setSourceTab('upload')}
+            >
+              上传
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceTab === 'builtin'}
+              className={`${styles.sourceTab} ${sourceTab === 'builtin' ? styles.sourceTabActive : ''}`}
+              onClick={() => setSourceTab('builtin')}
+            >
+              内置
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceTab === 'system'}
+              className={`${styles.sourceTab} ${sourceTab === 'system' ? styles.sourceTabActive : ''}`}
+              onClick={() => setSourceTab('system')}
+            >
+              系统
+            </button>
+          </div>
+          <div className={styles.sourcePanel}>
+            {sourceTab === 'upload' && <UploadZone />}
+            {sourceTab === 'builtin' && <BuiltinFonts />}
+            {sourceTab === 'system' && <SystemFonts />}
+          </div>
           {hasFonts && (
             <section className={styles.fontList} aria-label="已添加的字体">
               <h2 className={styles.fontListTitle}>
@@ -75,17 +108,12 @@ export default function App() {
               <Toolbar />
               <CompareBar />
               <PreviewCanvas />
+              {selectedFont && <PropertyPanel font={selectedFont} />}
             </>
           ) : (
             <EmptyState />
           )}
         </section>
-
-        {selectedFont && (
-          <aside className={styles.properties}>
-            <PropertyPanel font={selectedFont} />
-          </aside>
-        )}
       </main>
 
       <Toast />

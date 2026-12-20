@@ -82,16 +82,59 @@
 
 .main {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-columns: 320px minmax(0, 1fr);
   align-items: start;
   gap: 24px;
 }
 
-.main[data-has-props='false'] {
-  grid-template-columns: 300px minmax(0, 1fr);
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-.sidebar {
+.sourceTabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.sourceTab {
+  flex: 1;
+  padding: 8px 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.sourceTab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sourceTabActive {
+  color: #fff;
+  background: var(--accent-primary-strong);
+  border-color: var(--accent-primary-strong);
+}
+
+.sourcePanel {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -141,13 +184,8 @@
 }
 
 @media (max-width: 1199px) {
-  .main,
-  .main[data-has-props='false'] {
+  .main {
     grid-template-columns: 280px minmax(0, 1fr);
-  }
-
-  .properties {
-    grid-column: 1 / -1;
   }
 }
 
