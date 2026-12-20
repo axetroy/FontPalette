@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BuiltinFonts } from './components/BuiltinFonts';
 import { SystemFonts } from './components/SystemFonts';
+import { OnlineFonts } from './components/OnlineFonts';
 import { CartoonA } from './components/CartoonA';
 import { CompareBar } from './components/CompareBar';
 import { EmptyState } from './components/EmptyState';
@@ -20,7 +21,7 @@ export default function App() {
     (state) => state.fonts.find((font) => font.id === state.selectedFontId) ?? state.fonts[0] ?? null,
   );
   const hasFonts = fonts.length > 0;
-  const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system'>('upload');
+  const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system' | 'online'>('upload');
 
   const getPropertyPanel = (): HTMLDivElement | null =>
     document.getElementById('property-panel') as HTMLDivElement | null;
@@ -119,11 +120,21 @@ export default function App() {
             >
               系统
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceTab === 'online'}
+              className={`${styles.sourceTab} ${sourceTab === 'online' ? styles.sourceTabActive : ''}`}
+              onClick={() => setSourceTab('online')}
+            >
+              在线
+            </button>
           </div>
           <div className={styles.sourcePanel}>
             {sourceTab === 'upload' && <UploadZone />}
             {sourceTab === 'builtin' && <BuiltinFonts />}
             {sourceTab === 'system' && <SystemFonts />}
+            {sourceTab === 'online' && <OnlineFonts />}
           </div>
           {hasFonts && (
             <section className={styles.fontList} aria-label="已添加的字体">

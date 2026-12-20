@@ -146,6 +146,7 @@ export interface FontState {
   selectedFontId: string | null;
   loadingCount: number;
   builtinLoadingIds: string[];
+  onlineLoadingIds: string[];
   systemFonts: SystemFontEntry[];
   systemFontScanning: boolean;
   systemFontError: string | null;
@@ -163,6 +164,8 @@ export interface FontState {
 
   addFiles: (files: File[]) => void;
   addBuiltinFont: (id: string) => Promise<void>;
+  addOnlineFont: (id: string) => Promise<void>;
+  addFontFromUrl: (url: string) => Promise<void>;
   scanSystemFonts: () => Promise<void>;
   setSystemFontQuery: (query: string) => void;
   addSystemFont: (entry: SystemFontEntry) => Promise<void>;
@@ -257,6 +260,7 @@ export const useFontStore = create<FontState>()((set, get) => {
     selectedFontId: null,
     loadingCount: 0,
     builtinLoadingIds: [],
+    onlineLoadingIds: [],
     systemFonts: [],
     systemFontScanning: false,
     systemFontError: null,
@@ -345,6 +349,101 @@ export const useFontStore = create<FontState>()((set, get) => {
         get().pushToast(`内置字体「${builtin.family}」加载失败，请刷新页面重试`, 'error');
       } finally {
         set((s) => ({ builtinLoadingIds: s.builtinLoadingIds.filter((item) => item !== id) }));
+      }
+    },
+
+    addOnlineFont: async (id) => {
+      const { getOnlineFont } = await import('../data/onlineFonts');
+      const online = getOnlineFont(id);
+      if (!online) return;
+      const state = get();
+      if (state.fonts.some((font) => font.id === id)) return;
+      if (state.fonts.length + state.loadingCount + state.onlineLoadingIds.length >= MAX_FONTS) {
+        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+      set((s) => ({ onlineLoadingIds: [...s.onlineLoadingIds, id] }));
+      const fontId = id;
+      try {
+        const response = await fetch(online.url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = await response.arrayBuffer();
+        const meta = await parseFontInWorker(fontId, buffer);
+        if (get().fonts.length >= MAX_FONTS) {
+          removeWorkerFont(fontId);
+          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体`, 'error');
+          return;
+        }
+        const cssFamily = await registerCssFont(fontId, buffer, meta);
+        const font: LoadedFont = {
+          id: fontId,
+          fileName: online.url.split('/').pop() || online.family,
+          fileSize: buffer.byteLength,
+          format: online.format,
+          meta,
+          cssFamily,
+          addedAt: Date.now(),
+        };
+        set((s) => ({
+          fonts: [...s.fonts, font],
+          selectedFontId: s.selectedFontId ?? fontId,
+          onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id),
+        }));
+        get().pushToast(`已添加在线字体「${meta.fontFamily}」`, 'success');
+      } catch (err) {
+        removeWorkerFont(fontId);
+        const message = err instanceof Error ? err.message : '未知错误';
+        console.error('online font load failed', online.family, err);
+        set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
+        get().pushToast(`在线字体「${online.family}」加载失败：${message}`, 'error');
+      }
+    },
+
+    addFontFromUrl: async (url) => {
+      const trimmed = url.trim();
+      if (!trimmed) return;
+      const state = get();
+      if (state.fonts.length >= MAX_FONTS) {
+        state.pushToast(`最多只能添加 ${MAX_FONTS} 个字体，请先移除一个`, 'error');
+        return;
+      }
+      const id = `url_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      set((s) => ({ onlineLoadingIds: [...s.onlineLoadingIds, id] }));
+      try {
+        const response = await fetch(trimmed);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = await response.arrayBuffer();
+        const meta = await parseFontInWorker(id, buffer);
+        if (get().fonts.length >= MAX_FONTS) {
+          removeWorkerFont(id);
+          get().pushToast(`最多只能添加 ${MAX_FONTS} 个字体`, 'error');
+          return;
+        }
+        const cssFamily = await registerCssFont(id, buffer, meta);
+        const path = trimmed.split('?')[0].split('#')[0].toLowerCase();
+        const format: FontFormat =
+          path.endsWith('.woff') ? 'woff' : path.endsWith('.otf') ? 'otf' : 'ttf';
+        const font: LoadedFont = {
+          id,
+          fileName: (trimmed.split('?')[0].split('/').pop() || 'font'),
+          fileSize: buffer.byteLength,
+          format,
+          meta,
+          cssFamily,
+          addedAt: Date.now(),
+        };
+        set((s) => ({
+          fonts: [...s.fonts, font],
+          selectedFontId: s.selectedFontId ?? id,
+          onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id),
+        }));
+        get().pushToast(`已从 URL 添加「${meta.fontFamily}」`, 'success');
+      } catch (err) {
+        removeWorkerFont(id);
+        const message = err instanceof Error ? err.message : '未知错误';
+        console.error('font from url load failed', trimmed, err);
+        set((s) => ({ onlineLoadingIds: s.onlineLoadingIds.filter((item) => item !== id) }));
+        get().pushToast(`从 URL 加载字体失败：${message}`, 'error');
       }
     },
 
