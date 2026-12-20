@@ -12,6 +12,7 @@ import { EmptyState } from './components/EmptyState';
 import { FontCard } from './components/FontCard';
 import { Toast } from './components/Toast';
 import { PwaUpdater } from './components/PwaUpdater';
+import { InstallPrompt } from './components/InstallPrompt';
 import { Toolbar } from './components/Toolbar';
 import { UploadZone } from './components/UploadZone';
 import { MAX_FONTS } from './data/presets';
@@ -133,6 +134,7 @@ export default function App() {
               English
             </button>
           </div>
+          <InstallPrompt />
           <span className={styles.badge}>{t('app.badge')}</span>
           <a
             className={styles.repoLink}

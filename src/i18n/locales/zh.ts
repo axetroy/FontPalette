@@ -183,6 +183,7 @@ export const zh = {
   pwa: {
     updateAvailable: '有新版本可用',
     reload: '重新加载',
+    install: '安装应用',
   },
   error: {
     title: '出错了',

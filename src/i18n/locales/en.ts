@@ -185,6 +185,7 @@ export const en: Locale = {
   pwa: {
     updateAvailable: 'A new version is available',
     reload: 'Reload',
+    install: 'Install app',
   },
   error: {
     title: 'Something went wrong',
