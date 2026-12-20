@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BuiltinFonts } from './components/BuiltinFonts';
 import { SystemFonts } from './components/SystemFonts';
 import { CartoonA } from './components/CartoonA';
@@ -21,21 +21,44 @@ export default function App() {
   );
   const hasFonts = fonts.length > 0;
   const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system'>('upload');
-  const [highlightProps, setHighlightProps] = useState(false);
-  const propertyPanelRef = useRef<HTMLDivElement>(null);
+
+  const getPropertyPanel = (): HTMLDivElement | null =>
+    document.getElementById('property-panel') as HTMLDivElement | null;
+
+  const triggerHighlight = (): void => {
+    const el = getPropertyPanel();
+    if (!el) return;
+    // 使用 Web Animations API，不受 React 重渲染影响
+    el.animate(
+      [
+        { boxShadow: '0 0 0 8px rgba(217, 87, 138, 0.45)' },
+        { boxShadow: '0 0 0 0 rgba(217, 87, 138, 0)' },
+      ],
+      { duration: 2500, easing: 'ease' },
+    );
+  };
 
   useEffect(() => {
     const handler = () => {
-      setHighlightProps(false);
-      propertyPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.setTimeout(() => {
-        setHighlightProps(true);
-        window.setTimeout(() => setHighlightProps(false), 2500);
-      }, 700);
+      const el = getPropertyPanel();
+      if (!el) return;
+      let triggered = false;
+      const run = () => {
+        if (triggered) return;
+        triggered = true;
+        window.clearTimeout(fallback);
+        window.removeEventListener('scrollend', onScrollEnd);
+        triggerHighlight();
+      };
+      const onScrollEnd = () => run();
+      let fallback = window.setTimeout(run, 600);
+      window.addEventListener('scrollend', onScrollEnd, { once: true });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     window.addEventListener('fontpalette:show-properties', handler);
     return () => window.removeEventListener('fontpalette:show-properties', handler);
   }, []);
+
 
   return (
     <div className={styles.app}>
@@ -126,8 +149,7 @@ export default function App() {
               {selectedFont && (
                 <div
                   id="property-panel"
-                  ref={propertyPanelRef}
-                  className={`${styles.propertyPanelWrap} ${highlightProps ? styles.propertyPanelHighlight : ''}`}
+                  className={styles.propertyPanelWrap}
                 >
                   <PropertyPanel font={selectedFont} />
                 </div>
