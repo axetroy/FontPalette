@@ -4,10 +4,12 @@ import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_FONTS, getBuiltinFont } from '../src/data/builtinFonts';
 import {
+  buildCharRanges,
   COVERAGE_SPECS,
   computeCoverage,
   formatPercent,
   SUPPORT_THRESHOLD,
+  missingGlyphs,
   supportLabel,
   supportedLabels,
 } from '../src/data/coverage';
@@ -131,6 +133,36 @@ describe('coverage', () => {
     const cyrillic = computeCoverage((cp) => (cp >= 0x0410 && cp <= 0x044f) || cp === 0x0401 || cp === 0x0451);
     expect(cyrillic.find((item) => item.key === 'ru')?.status).toBe('full');
     expect(supportedLabels(cyrillic)).toEqual(['俄文']);
+  });
+
+  it('merges covered codepoints into ranges', () => {
+    const ranges = buildCharRanges({ 0x41: 1, 0x42: 2, 0x44: 3, 0x20: 0, 0x43: 4 });
+    expect(ranges).toEqual([
+      [0x41, 0x44],
+    ]);
+  });
+
+  it('finds characters missing from the font', () => {
+    const meta = { charRanges: [[0x41, 0x5a]] as Array<[number, number]> };
+    expect(missingGlyphs(meta, 'ABC xyz')).toEqual(['x', 'y', 'z']);
+    expect(missingGlyphs(meta, 'ABC ABC')).toEqual([]);
+    expect(missingGlyphs({ charRanges: [] }, 'ABC')).toEqual([]);
+  });
+
+  it('detects the Latin-only Roboto Mono has no Chinese glyphs', () => {
+    const filePath = path.resolve(process.cwd(), 'public/builtin-fonts/roboto-mono-regular.woff');
+    const nodeBuffer = readFileSync(filePath);
+    const arrayBuffer = nodeBuffer.buffer.slice(
+      nodeBuffer.byteOffset,
+      nodeBuffer.byteOffset + nodeBuffer.byteLength,
+    ) as ArrayBuffer;
+    const parsed = opentype.parse(arrayBuffer);
+    const cmap = (parsed.tables as unknown as Record<string, { glyphIndexMap?: Record<number, number> }>)
+      .cmap;
+    const charRanges = buildCharRanges(cmap?.glyphIndexMap ?? {});
+
+    expect(missingGlyphs({ charRanges }, '中文预览')).toHaveLength(4);
+    expect(missingGlyphs({ charRanges }, 'FontPalette')).toEqual([]);
   });
 
   it('formats percentages for display', () => {

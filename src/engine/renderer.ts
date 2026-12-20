@@ -1,4 +1,5 @@
 import type { FontLayout, LoadedFont } from '../types/font';
+import { missingGlyphs } from '../data/coverage';
 import { getOverlapColors, pickTextColor } from './color';
 import { requestFontLayout } from './fontWorkerClient';
 import { inflateLayout, layoutCacheKey, PATH_CACHE } from './pathCache';
@@ -51,7 +52,10 @@ function prepareCanvas(
   const pixelHeight = Math.max(1, Math.floor(cssHeight * dpr));
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-  canvas.style.height = `${Math.round(cssHeight)}px`;
+  // 按位图的真实 CSS 尺寸显示，不让浏览器把位图拉伸到容器宽度；
+  // 拉伸会让右侧字符相对 CSS 渲染偏移最多一个像素
+  canvas.style.width = `${pixelWidth / dpr}px`;
+  canvas.style.height = `${pixelHeight / dpr}px`;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -84,6 +88,7 @@ export function drawTextLayout(
   left: number,
   panelWidth: number,
   alpha: number,
+  missing: Set<string> = new Set(),
 ): void {
   ctx.save();
   ctx.font = layout.fontSpec;
@@ -93,10 +98,44 @@ export function drawTextLayout(
   ctx.direction = layout.isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = layout.isRtl ? 'right' : 'left';
   const drawX = layout.isRtl ? panelWidth - left : left;
+  // 用 DOM 测量浏览器实际基线位置，使 Canvas 与 CSS 基线一致
   let baseline = originTop + layout.metrics.halfLeading + layout.metrics.ascent;
+  if (typeof document !== 'undefined') {
+    try {
+      const div = document.createElement('div');
+      div.style.cssText = `position:absolute;visibility:hidden;top:0;left:0;padding-top:${originTop}px;font:${layout.fontSpec};line-height:${layout.metrics.lineHeight}px;`;
+      const probe = document.createElement('span');
+      probe.textContent = 'M';
+      div.appendChild(probe);
+      document.body.appendChild(div);
+      const divRect = div.getBoundingClientRect();
+      const probeRect = probe.getBoundingClientRect();
+      const measured = probeRect.bottom - divRect.top - layout.metrics.descent;
+      document.body.removeChild(div);
+      if (Number.isFinite(measured) && measured > originTop) baseline = measured;
+    } catch { /* fallback to formula */ }
+  }
+  const lineStep = layout.metrics.lineHeight;
+  const boxWidth = layout.metrics.ascent * 0.6;
+  const boxHeight = layout.metrics.ascent * 0.8;
   for (const line of layout.lines) {
-    ctx.fillText(line, drawX, baseline);
-    baseline += layout.metrics.lineHeight;
+    if (layout.isRtl || missing.size === 0) {
+      ctx.fillText(line, drawX, baseline);
+    } else {
+      let x = left;
+      for (const ch of Array.from(line)) {
+        if (missing.has(ch)) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, baseline - boxHeight, boxWidth, boxHeight);
+          x += boxWidth;
+        } else {
+          ctx.fillText(ch, x, baseline);
+          x += ctx.measureText(ch).width;
+        }
+      }
+    }
+    baseline += lineStep;
   }
   ctx.restore();
 }
@@ -136,8 +175,9 @@ export async function drawFontPanel(
 
   const maxWidth = Math.max(cssWidth - PADDING_X * 2, 40);
 
-  // 字体已在浏览器注册：与 CSS 渲染使用同一排版并用 fillText 绘制
+  // 字体已在浏览器注册：与 CSS 渲染使用同一排版；缺字时用方框绘制，不回退系统字体
   if (font.cssFamily) {
+    const missing = new Set(missingGlyphs(font.meta, params.text));
     const layout = layoutText(font, params.text, params.fontSize, maxWidth);
     if (!isCurrentToken(canvas, token)) return;
     const height = singlePanelHeight(layout);
@@ -146,7 +186,7 @@ export async function drawFontPanel(
 
     ctx.fillStyle = params.bgColor;
     ctx.fillRect(0, 0, cssWidth, height);
-    drawTextLayout(ctx, layout, pickTextColor(params.bgColor), PADDING_Y, PADDING_X, cssWidth, 1);
+    drawTextLayout(ctx, layout, pickTextColor(params.bgColor), PADDING_Y, PADDING_X, cssWidth, 1, missing);
     return;
   }
 
@@ -182,7 +222,7 @@ export async function drawOverlapPanel(
   const maxWidth = Math.max(cssWidth - PADDING_X * 2, 40);
   const colors = getOverlapColors(params.bgColor);
 
-  // 全部字体都已在浏览器注册：与 CSS 重叠模式共用排版并用 fillText 绘制
+  // 全部字体都已在浏览器注册：与 CSS 重叠模式共用排版；缺字时用方框绘制，不回退系统字体
   if (fonts.every((font) => font.cssFamily)) {
     const overlap = layoutOverlap(fonts, params.text, params.fontSize, maxWidth);
     if (!isCurrentToken(canvas, token)) return;
@@ -192,6 +232,7 @@ export async function drawOverlapPanel(
     ctx.fillStyle = params.bgColor;
     ctx.fillRect(0, 0, cssWidth, overlap.height);
     overlap.layouts.forEach((layout, index) => {
+      const missing = new Set(missingGlyphs(fonts[index].meta, params.text));
       drawTextLayout(
         ctx,
         layout,
@@ -200,6 +241,7 @@ export async function drawOverlapPanel(
         PADDING_X,
         cssWidth,
         0.82,
+        missing,
       );
     });
     return;

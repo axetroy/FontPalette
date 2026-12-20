@@ -8,6 +8,7 @@ import {
   type TextLayout,
 } from '../engine/textLayout';
 import { PADDING_X } from '../engine/textMetrics';
+import { missingGlyphs } from '../data/coverage';
 import { useFontStore } from '../store/useFontStore';
 import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
@@ -18,7 +19,8 @@ function useContainerWidth(): [RefCallback<HTMLDivElement>, number] {
 
   useEffect(() => {
     if (!node) return;
-    const update = (): void => setWidth(node.clientWidth);
+    // 用小数宽度绘制，位图宽度与容器宽度对齐，避免 canvas 被缩放
+    const update = (): void => setWidth(node.getBoundingClientRect().width || node.clientWidth);
     update();
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', update);
@@ -33,15 +35,22 @@ function useContainerWidth(): [RefCallback<HTMLDivElement>, number] {
 }
 
 function cssFontStyle(font: LoadedFont): CSSProperties {
+  // 不加 sans-serif 回退：缺字时显示字体自身的缺字框，而不是系统字体
   return {
-    fontFamily: font.cssFamily ? `"${font.cssFamily}", sans-serif` : 'sans-serif',
+    fontFamily: font.cssFamily ? `"${font.cssFamily}"` : 'sans-serif',
     fontWeight: font.meta.weight ?? 400,
     fontStyle: font.meta.style === 'Italic' ? 'italic' : 'normal',
   };
 }
 
 /** 按共享排版结果逐行渲染，禁止浏览器再次自动折行 */
-function CssLineBlocks({ layout }: { layout: TextLayout }) {
+function CssLineBlocks({
+  layout,
+  missing,
+}: {
+  layout: TextLayout;
+  missing?: Set<string>;
+}) {
   const lineHeight = `${layout.metrics.lineHeight}px`;
   return (
     <>
@@ -51,7 +60,17 @@ function CssLineBlocks({ layout }: { layout: TextLayout }) {
           className={styles.cssLine}
           style={{ height: lineHeight, lineHeight }}
         >
-          {line}
+          {Array.from(line).map((ch, charIndex) =>
+            missing?.has(ch) ? (
+              <span
+                key={charIndex}
+                className={styles.missingGlyph}
+                aria-hidden="true"
+              />
+            ) : (
+              ch
+            ),
+          )}
         </div>
       ))}
     </>
@@ -69,6 +88,7 @@ function CssFontSurface({ font, params, width, containerRef }: CssSurfaceProps) 
   const maxWidth = Math.max(width - PADDING_X * 2, 40);
   const layout = width > 0 ? layoutText(font, params.text, params.fontSize, maxWidth) : null;
   const height = layout ? singlePanelHeight(layout) : undefined;
+  const missing = new Set(missingGlyphs(font.meta, params.text));
 
   return (
     <div
@@ -88,7 +108,7 @@ function CssFontSurface({ font, params, width, containerRef }: CssSurfaceProps) 
           dir={layout.isRtl ? 'rtl' : 'ltr'}
           style={cssFontStyle(font)}
         >
-          <CssLineBlocks layout={layout} />
+          <CssLineBlocks layout={layout} missing={missing} />
         </div>
       )}
     </div>
@@ -209,7 +229,7 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
                     paddingTop: `${overlap.offsets[index]}px`,
                   }}
                 >
-                  <CssLineBlocks layout={layout} />
+                  <CssLineBlocks layout={layout} missing={new Set(missingGlyphs(font.meta, params.text))} />
                 </div>
               );
             })}

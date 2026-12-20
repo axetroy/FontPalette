@@ -1,5 +1,5 @@
 import * as opentype from 'opentype.js';
-import { computeCoverage } from '../data/coverage';
+import { buildCharRanges, computeCoverage } from '../data/coverage';
 import { ensureFontRenderable } from '../engine/fontShaping';
 import { computeLineMetrics } from '../engine/textMetrics';
 import type { FontMeta, WorkerLayout, WorkerPathLine } from '../types/font';
@@ -76,6 +76,7 @@ function readMeta(font: opentype.Font): FontMeta {
     ascender: font.ascender,
     descender: font.descender,
     coverage,
+    charRanges: buildCharRanges(glyphIndexMap),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { CoverageItem, LanguageKey, LanguageSupport } from '../types/font';
+import type { CoverageItem, FontMeta, LanguageKey, LanguageSupport } from '../types/font';
 
 export interface CoverageSpec {
   key: LanguageKey;
@@ -100,6 +100,48 @@ export function supportLabel(status: LanguageSupport): string {
 
 export function supportedLabels(coverage: CoverageItem[]): string[] {
   return coverage.filter((item) => item.status === 'full').map((item) => item.label);
+}
+
+/** 把 cmap 中所有真实存在的字形码位合并成连续区间，便于快速判断字符覆盖 */
+export function buildCharRanges(glyphIndexMap: Record<number, number>): Array<[number, number]> {
+  const codepoints = Object.keys(glyphIndexMap)
+    .map((key) => Number(key))
+    .filter((cp) => Number.isFinite(cp) && cp >= 0 && glyphIndexMap[cp] !== 0)
+    .sort((a, b) => a - b);
+
+  const ranges: Array<[number, number]> = [];
+  for (const cp of codepoints) {
+    const last = ranges[ranges.length - 1];
+    if (last && cp === last[1] + 1) last[1] = cp;
+    else ranges.push([cp, cp]);
+  }
+  return ranges;
+}
+
+/** 忽略空白与控制字符，返回当前文字中字体缺失字形的字符（去重） */
+export function missingGlyphs(meta: Pick<FontMeta, 'charRanges'>, text: string): string[] {
+  const ranges = meta.charRanges;
+  if (ranges.length === 0) return [];
+  const missing = new Set<string>();
+  for (const ch of Array.from(text)) {
+    const cp = ch.codePointAt(0);
+    if (cp === undefined || /\s/.test(ch)) continue;
+    if (!isCodepointCovered(ranges, cp)) missing.add(ch);
+  }
+  return Array.from(missing);
+}
+
+function isCodepointCovered(ranges: Array<[number, number]>, cp: number): boolean {
+  let low = 0;
+  let high = ranges.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const [start, end] = ranges[mid];
+    if (cp < start) high = mid - 1;
+    else if (cp > end) low = mid + 1;
+    else return true;
+  }
+  return false;
 }
 
 export function formatPercent(percent: number): string {

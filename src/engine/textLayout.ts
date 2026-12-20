@@ -1,4 +1,5 @@
 import type { LoadedFont } from '../types/font';
+import { missingGlyphs } from '../data/coverage';
 import {
   getFontLineMetrics,
   MIN_OVERLAP_HEIGHT,
@@ -34,7 +35,7 @@ export function textIsRtl(text: string): boolean {
 export function buildFontSpec(font: LoadedFont, fontSize: number): string {
   const style = font.meta.style === 'Italic' ? 'italic ' : '';
   const weight = font.meta.weight ?? 400;
-  const family = font.cssFamily ? `"${font.cssFamily}", sans-serif` : 'sans-serif';
+  const family = font.cssFamily ? `"${font.cssFamily}"` : 'sans-serif';
   return `${style}${weight} ${fontSize}px ${family}`;
 }
 
@@ -49,6 +50,8 @@ export function wrapByMeasure(
   fontSpec: string,
   text: string,
   maxWidth: number,
+  fontSize: number = 16,
+  missing: Set<string> = new Set(),
 ): string[] {
   ctx.font = fontSpec;
   const result: string[] = [];
@@ -58,19 +61,27 @@ export function wrapByMeasure(
       continue;
     }
     let line = '';
+    let lineWidth = 0;
     for (const ch of Array.from(paragraph)) {
-      const candidate = line + ch;
-      if (line !== '' && ctx.measureText(candidate).width > maxWidth) {
+      const charWidth = missing.has(ch) ? fontSize * 0.6 : ctx.measureText(ch).width;
+      if (line !== '' && lineWidth + charWidth > maxWidth) {
         const breakAt = ch === ' ' ? -1 : line.lastIndexOf(' ');
         if (breakAt > 0) {
           result.push(line.slice(0, breakAt));
-          line = `${line.slice(breakAt + 1)}${ch}`;
+          const rest = line.slice(breakAt + 1);
+          line = `${rest}${ch}`;
+          lineWidth = rest.split('').reduce(
+            (sum, c) => sum + (missing.has(c) ? fontSize * 0.6 : ctx.measureText(c).width),
+            0,
+          ) + charWidth;
         } else {
           result.push(line);
           line = ch === ' ' ? '' : ch;
+          lineWidth = ch === ' ' ? 0 : charWidth;
         }
       } else {
-        line = candidate;
+        line += ch;
+        lineWidth += charWidth;
       }
     }
     if (line !== '') result.push(line);
@@ -102,7 +113,10 @@ export function layoutText(
 
   const fontSpec = buildFontSpec(font, fontSize);
   const ctx = getMeasureContext();
-  const lines = ctx ? wrapByMeasure(ctx, fontSpec, text, width) : splitParagraphs(text);
+  const missing = new Set(missingGlyphs(font.meta, text));
+  const lines = ctx
+    ? wrapByMeasure(ctx, fontSpec, text, width, fontSize, missing)
+    : splitParagraphs(text);
   const layout: TextLayout = {
     lines,
     metrics: getFontLineMetrics(font.meta, fontSize),
@@ -120,8 +134,10 @@ export function layoutText(
 
 /** 单字体面板高度，Canvas 与 CSS 共用 */
 export function singlePanelHeight(layout: TextLayout): number {
+  // 不取整：canvas 预置高度与绘制高度、CSS 面板高度必须完全一致，
+  // 否则 canvas 会被浏览器缩放，导致字形横向偏移
   return Math.max(
-    Math.round(PADDING_Y * 2 + Math.max(layout.lines.length, 1) * layout.metrics.lineHeight),
+    PADDING_Y * 2 + Math.max(layout.lines.length, 1) * layout.metrics.lineHeight,
     MIN_PANEL_HEIGHT,
   );
 }
@@ -145,6 +161,6 @@ export function layoutOverlap(
     layouts,
     lineHeights,
     offsets,
-    height: Math.max(Math.round(PADDING_Y * 2 + contentBottom), MIN_OVERLAP_HEIGHT),
+    height: Math.max(PADDING_Y * 2 + contentBottom, MIN_OVERLAP_HEIGHT),
   };
 }

@@ -32,6 +32,8 @@ export interface FontMeta {
   ascender: number;
   descender: number;
   coverage: CoverageItem[];
+  /** 字体实际覆盖的 Unicode 码位区间（已合并相邻码位），用于判断当前文字是否会回退 */
+  charRanges: Array<[number, number]>;
 }
 
 export interface LoadedFont {
