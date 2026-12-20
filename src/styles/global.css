@@ -55,6 +55,36 @@ p {
   color: var(--text-primary);
 }
 
+/* 滚动条样式：与奶油糖果主题一致 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-primary-strong) var(--bg-card);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--bg-card);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent-primary), var(--accent-primary-strong));
+  border-radius: 999px;
+  border: 2px solid var(--bg-card);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary-strong);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
