@@ -101,6 +101,8 @@ export function UploadZone() {
         disabled={full}
         aria-label={t('upload.aria')}
         aria-describedby="upload-help"
+        aria-keyshortcuts="Enter Space"
+        title={t('upload.keyboardHint')}
         onKeyDown={(event) => {
           if ((event.key === 'Enter' || event.key === ' ') && !full) {
             event.preventDefault();
@@ -124,7 +126,7 @@ export function UploadZone() {
           </span>
         )}
         <span id="upload-help" className={styles.srOnly}>
-          {t('upload.clickOrDrop')}. {t('upload.aria')}
+          {t('upload.clickOrDrop')}. {t('upload.aria')} {t('upload.keyboardHint')}
         </span>
       </button>
 

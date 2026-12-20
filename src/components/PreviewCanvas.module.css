@@ -111,8 +111,7 @@
 
 .cssText {
   display: block;
-  /* 让 DOM 文字使用与 Canvas fillText 一致的灰度抗锯齿，切换渲染方式时边缘不变 */
-  transform: translateZ(0);
+  /* 保持文字在合成层外渲染，避免 GPU 合成导致的模糊 */
 }
 
 .cssLine {
@@ -137,8 +136,7 @@
 .overlapCssLayer {
   grid-area: 1 / 1;
   opacity: 0.82;
-  /* 与 Canvas 重叠层相同的灰度抗锯齿 */
-  transform: translateZ(0);
+  /* 保持文字在合成层外渲染，避免 GPU 合成导致的模糊 */
 }
 
 .legend {
