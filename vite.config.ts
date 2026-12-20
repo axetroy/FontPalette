@@ -1,10 +1,31 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // base: './' 让构建产物使用相对路径，可直接部署到 GitHub Pages 的项目子路径
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'robots.txt', 'sitemap.xml'],
+      manifest: {
+        name: 'FontPalette',
+        short_name: 'FontPalette',
+        description: '纯前端在线字体查看与多字体对比工具',
+        theme_color: '#d9578a',
+        background_color: '#fff9e6',
+        display: 'standalone',
+        icons: [
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff,woff2,ttf,otf,png}'],
+      },
+    }),
+  ],
   worker: {
     format: 'es',
   },

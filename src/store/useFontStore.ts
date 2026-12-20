@@ -4,6 +4,7 @@ import { getPreset, LANGUAGE_PRESETS, MAX_FONTS, MAX_TEXT_LENGTH } from '../data
 import { translate } from '../i18n';
 import { parseFontInWorker, removeWorkerFont } from '../engine/fontWorkerClient';
 import { invalidateFontCache } from '../engine/pathCache';
+import { MAX_FILE_SIZE } from '../constants';
 import type {
   BgMode,
   FontFormat,
@@ -281,7 +282,7 @@ export const useFontStore = create<FontState>()((set, get) => {
       const list = Array.from(files);
       if (list.length === 0) return;
 
-      const MAX_FILE_SIZE = 20 * 1024 * 1024;
+      // MAX_FILE_SIZE imported from constants
       const acceptedExt = ['.ttf', '.otf', '.woff'];
       const valid: File[] = [];
       for (const file of list) {
