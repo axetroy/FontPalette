@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { BuiltinFonts } from './components/BuiltinFonts';
-import { SystemFonts } from './components/SystemFonts';
-import { OnlineFonts } from './components/OnlineFonts';
+import { lazy, Suspense } from 'react';
+const BuiltinFonts = lazy(() => import('./components/BuiltinFonts').then((m) => ({ default: m.BuiltinFonts })));
+const SystemFonts = lazy(() => import('./components/SystemFonts').then((m) => ({ default: m.SystemFonts })));
+const OnlineFonts = lazy(() => import('./components/OnlineFonts').then((m) => ({ default: m.OnlineFonts })));
+const PreviewCanvas = lazy(() => import('./components/PreviewCanvas').then((m) => ({ default: m.PreviewCanvas })));
+const PropertyPanel = lazy(() => import('./components/PropertyPanel').then((m) => ({ default: m.PropertyPanel })));
+
 import { CartoonA } from './components/CartoonA';
 import { CompareBar } from './components/CompareBar';
 import { EmptyState } from './components/EmptyState';
 import { FontCard } from './components/FontCard';
-import { PreviewCanvas } from './components/PreviewCanvas';
-import { PropertyPanel } from './components/PropertyPanel';
 import { Toast } from './components/Toast';
 import { Toolbar } from './components/Toolbar';
 import { UploadZone } from './components/UploadZone';
@@ -23,7 +25,35 @@ export default function App() {
   );
   const hasFonts = fonts.length > 0;
   const { t, lang, setLang } = useI18n();
-  const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system' | 'online'>('upload');
+  const [sourceTab, setSourceTab] = useState<'upload' | 'builtin' | 'system' | 'online'>(() => {
+    try {
+      const v = localStorage.getItem('fontpalette.sourceTab');
+      if (v === 'upload' || v === 'builtin' || v === 'system' || v === 'online') return v;
+    } catch {
+      // ignore
+    }
+    return 'upload';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('fontpalette.sourceTab', sourceTab);
+    } catch {
+      // ignore
+    }
+  }, [sourceTab]);
+
+  const sourceTabs: Array<'upload' | 'builtin' | 'system' | 'online'> = ['upload', 'builtin', 'system', 'online'];
+  const handleSourceTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = sourceTabs.indexOf(sourceTab);
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setSourceTab(sourceTabs[(idx + 1) % sourceTabs.length]);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setSourceTab(sourceTabs[(idx - 1 + sourceTabs.length) % sourceTabs.length]);
+    }
+  };
 
   const getPropertyPanel = (): HTMLDivElement | null =>
     document.getElementById('property-panel') as HTMLDivElement | null;
@@ -31,6 +61,13 @@ export default function App() {
   const triggerHighlight = (): void => {
     const el = getPropertyPanel();
     if (!el) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.style.outline = '3px solid rgba(217, 87, 138, 0.6)';
+      window.setTimeout(() => {
+        el.style.outline = '';
+      }, 1200);
+      return;
+    }
     // 使用 Web Animations API，不受 React 重渲染影响
     el.animate(
       [
@@ -52,6 +89,7 @@ export default function App() {
         window.clearTimeout(fallback);
         window.removeEventListener('scrollend', onScrollEnd);
         triggerHighlight();
+        el.focus({ preventScroll: true });
       };
       const onScrollEnd = () => run();
       const fallback = window.setTimeout(run, 600);
@@ -112,10 +150,11 @@ export default function App() {
 
       <main className={styles.main} data-has-props={selectedFont ? 'true' : 'false'}>
         <aside className={styles.sidebar}>
-          <div className={styles.sourceTabs} role="tablist" aria-label={t('app.sourceTabs')}>
+          <div className={styles.sourceTabs} role="tablist" aria-label={t('app.sourceTabs')} onKeyDown={handleSourceTabKeyDown}>
             <button
               type="button"
               role="tab"
+              aria-controls="source-panel"
               aria-selected={sourceTab === 'upload'}
               className={`${styles.sourceTab} ${sourceTab === 'upload' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('upload')}
@@ -125,6 +164,7 @@ export default function App() {
             <button
               type="button"
               role="tab"
+              aria-controls="source-panel"
               aria-selected={sourceTab === 'builtin'}
               className={`${styles.sourceTab} ${sourceTab === 'builtin' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('builtin')}
@@ -134,6 +174,7 @@ export default function App() {
             <button
               type="button"
               role="tab"
+              aria-controls="source-panel"
               aria-selected={sourceTab === 'system'}
               className={`${styles.sourceTab} ${sourceTab === 'system' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('system')}
@@ -143,6 +184,7 @@ export default function App() {
             <button
               type="button"
               role="tab"
+              aria-controls="source-panel"
               aria-selected={sourceTab === 'online'}
               className={`${styles.sourceTab} ${sourceTab === 'online' ? styles.sourceTabActive : ''}`}
               onClick={() => setSourceTab('online')}
@@ -150,11 +192,13 @@ export default function App() {
               {t('app.online')}
             </button>
           </div>
-          <div className={styles.sourcePanel}>
-            {sourceTab === 'upload' && <UploadZone />}
-            {sourceTab === 'builtin' && <BuiltinFonts />}
-            {sourceTab === 'system' && <SystemFonts />}
-            {sourceTab === 'online' && <OnlineFonts />}
+          <div id="source-panel" role="tabpanel" className={styles.sourcePanel}>
+            <Suspense fallback={<div style={{ padding: 8, color: '#8a6a6a' }}>…</div>}>
+              {sourceTab === 'upload' && <UploadZone />}
+              {sourceTab === 'builtin' && <BuiltinFonts />}
+              {sourceTab === 'system' && <SystemFonts />}
+              {sourceTab === 'online' && <OnlineFonts />}
+            </Suspense>
           </div>
           {hasFonts && (
             <section className={styles.fontList} aria-label={t('app.fontList')}>
@@ -176,13 +220,18 @@ export default function App() {
             <>
               <Toolbar />
               <CompareBar />
-              <PreviewCanvas />
+              <Suspense fallback={<div style={{ padding: 8, color: '#8a6a6a' }}>…</div>}>
+                <PreviewCanvas />
+              </Suspense>
               {selectedFont && (
                 <div
                   id="property-panel"
                   className={styles.propertyPanelWrap}
+                  tabIndex={-1}
                 >
-                  <PropertyPanel font={selectedFont} />
+                  <Suspense fallback={<div style={{ padding: 8, color: '#8a6a6a' }}>…</div>}>
+                    <PropertyPanel font={selectedFont} />
+                  </Suspense>
                 </div>
               )}
             </>

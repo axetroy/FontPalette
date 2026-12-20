@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://axetroy.github.io/FontPalette/sitemap.xml

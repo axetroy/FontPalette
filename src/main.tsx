@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { I18nProvider } from './i18n';
 import './styles/global.css';
 import '@fontsource/inter/400.css';
@@ -21,7 +22,9 @@ if (!container) throw new Error('未找到根节点 #root');
 createRoot(container).render(
   <StrictMode>
     <I18nProvider>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </I18nProvider>
   </StrictMode>,
 );

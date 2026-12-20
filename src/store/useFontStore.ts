@@ -281,14 +281,31 @@ export const useFontStore = create<FontState>()((set, get) => {
       const list = Array.from(files);
       if (list.length === 0) return;
 
+      const MAX_FILE_SIZE = 20 * 1024 * 1024;
+      const acceptedExt = ['.ttf', '.otf', '.woff'];
+      const valid: File[] = [];
+      for (const file of list) {
+        const lower = file.name.toLowerCase();
+        if (!acceptedExt.some((ext) => lower.endsWith(ext))) {
+          get().pushToast(translate('toast.unsupportedFormat', { name: file.name }), 'error');
+          continue;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          get().pushToast(translate('toast.fileTooLarge', { name: file.name }), 'error');
+          continue;
+        }
+        valid.push(file);
+      }
+      if (valid.length === 0) return;
+
       const { fonts, loadingCount, pushToast } = get();
       const remaining = MAX_FONTS - fonts.length - loadingCount;
       if (remaining <= 0) {
         pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');
         return;
       }
-      const accepted = list.slice(0, remaining);
-      if (list.length > remaining) {
+      const accepted = valid.slice(0, remaining);
+      if (valid.length > remaining) {
         pushToast(translate('toast.limitProcessing', { max: MAX_FONTS, n: remaining }), 'info');
       }
       accepted.forEach((file) => {
@@ -403,6 +420,17 @@ export const useFontStore = create<FontState>()((set, get) => {
     addFontFromUrl: async (url) => {
       const trimmed = url.trim();
       if (!trimmed) return;
+      let parsed: URL;
+      try {
+        parsed = new URL(trimmed);
+      } catch {
+        get().pushToast(translate('toast.invalidUrl'), 'error');
+        return;
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        get().pushToast(translate('toast.invalidUrl'), 'error');
+        return;
+      }
       const state = get();
       if (state.fonts.length >= MAX_FONTS) {
         state.pushToast(translate('toast.maxFonts', { max: MAX_FONTS }), 'error');

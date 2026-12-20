@@ -137,6 +137,9 @@ export const zh = {
     parseError: '无法解析「{name}」，请确认它是有效的 TTF / OTF / WOFF 字体',
     unsupportedWoff2: '「{name}」是 WOFF2 格式，暂不支持解析，请先转换为 TTF / OTF / WOFF',
     maxFonts: '最多只能添加 {max} 个字体，请先移除一个',
+    unsupportedFormat: '{name}：不支持的格式（仅 TTF/OTF/WOFF）',
+    fileTooLarge: '{name}：文件过大（超过 20MB）',
+    invalidUrl: '请输入有效的 http/https 字体链接',
     limitProcessing: '已达到 {max} 个字体上限，仅处理前 {n} 个文件',
     builtinAdded: '已添加内置字体「{name}」',
     builtinFail: '内置字体「{name}」加载失败，请刷新页面重试',
@@ -176,6 +179,11 @@ export const zh = {
     viewProps: '查看字体 {family} 的属性',
     removeAria: '移除字体 {family}',
     remove: '移除',
+  },
+  error: {
+    title: '出错了',
+    body: '页面发生错误，请刷新后重试。',
+    reload: '刷新页面',
   },
   languageLabels: {
     en: '英文',

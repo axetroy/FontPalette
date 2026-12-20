@@ -139,6 +139,9 @@ export const en: Locale = {
     parseError: 'Could not parse "{name}" — make sure it is a valid TTF / OTF / WOFF font',
     unsupportedWoff2: '"{name}" is WOFF2, which is not supported yet — convert to TTF / OTF / WOFF first',
     maxFonts: 'You can add at most {max} fonts — remove one first',
+    unsupportedFormat: '{name}: unsupported format (TTF/OTF/WOFF only)',
+    fileTooLarge: '{name}: file too large (over 20MB)',
+    invalidUrl: 'Please enter a valid http/https font URL',
     limitProcessing: 'Reached the {max}-font limit; only the first {n} files were processed',
     builtinAdded: 'Added built-in font "{name}"',
     builtinFail: 'Failed to load built-in font "{name}" — please refresh and try again',
@@ -178,6 +181,11 @@ export const en: Locale = {
     viewProps: 'View properties of {family}',
     removeAria: 'Remove font {family}',
     remove: 'Remove',
+  },
+  error: {
+    title: 'Something went wrong',
+    body: 'The page hit an error. Please reload and try again.',
+    reload: 'Reload page',
   },
   languageLabels: {
     en: 'English',
