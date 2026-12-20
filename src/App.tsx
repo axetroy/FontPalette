@@ -112,6 +112,11 @@ export default function App() {
 
   return (
     <div className={styles.app}>
+      <div className={styles.bgDecor} aria-hidden="true">
+        <span className={styles.blob1} />
+        <span className={styles.blob2} />
+        <span className={styles.blob3} />
+      </div>
       <header className={styles.header}>
         <div className={styles.brand}>
           <CartoonA size={52} />
