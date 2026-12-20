@@ -8,7 +8,7 @@ Detailed design: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Features
 
-- **Font upload and management**: click or drag-and-drop to upload TTF / OTF / WOFF, up to 4; remove or clear; WOFF2 shows a conversion hint; records recently used font metadata (no files)
+- **Font upload and management**: click or drag-and-drop to upload TTF / OTF / WOFF / WOFF2, up to 4; remove or clear; records recently used font metadata (no files)
 - **Built-in fonts**: 9 common open-source fonts (Roboto, Open Sans, Lato, Montserrat, Merriweather, Playfair Display, Lobster, Roboto Mono, ZCOOL KuaiLe) — click to add, no upload needed
 - **Font properties panel**: family name, weight, style, version, glyph count, unitsPerEm, ascender / descender, language coverage (8 languages judged as supported / partial / not supported by base character samples)
 - **Render preview**: Canvas 2D path drawing; 8 language presets + custom text (up to 200 chars); font size 12–120px; light / dark / custom backgrounds; text color auto-adapts by contrast

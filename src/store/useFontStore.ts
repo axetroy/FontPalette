@@ -52,7 +52,7 @@ function saveRecent(list: RecentFont[]): void {
   }
 }
 
-type DetectedFormat = FontFormat | 'woff2' | 'unknown';
+type DetectedFormat = FontFormat | 'unknown';
 
 async function detectFormat(file: File): Promise<DetectedFormat> {
   const lowerName = file.name.toLowerCase();

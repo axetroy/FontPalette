@@ -193,7 +193,6 @@ export const en: Locale = {
   toast: {
     added: 'Added "{name}"',
     parseError: 'Could not parse "{name}" — make sure it is a valid TTF / OTF / WOFF / WOFF2 font',
-    unsupportedWoff2: '"{name}" is WOFF2, which is not supported yet — convert to TTF / OTF / WOFF first',
     maxFonts: 'You can add at most {max} fonts — remove one first',
     unsupportedFormat: '{name}: unsupported format (TTF/OTF/WOFF only)',
     fileTooLarge: '{name}: file too large (over 20MB)',

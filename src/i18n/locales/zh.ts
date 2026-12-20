@@ -191,7 +191,6 @@ export const zh = {
   toast: {
     added: '已添加「{name}」',
     parseError: '无法解析「{name}」，请确认它是有效的 TTF / OTF / WOFF / WOFF2 字体',
-    unsupportedWoff2: '「{name}」是 WOFF2 格式，暂不支持解析，请先转换为 TTF / OTF / WOFF',
     maxFonts: '最多只能添加 {max} 个字体，请先移除一个',
     unsupportedFormat: '{name}：不支持的格式（仅 TTF/OTF/WOFF）',
     fileTooLarge: '{name}：文件过大（超过 20MB）',
