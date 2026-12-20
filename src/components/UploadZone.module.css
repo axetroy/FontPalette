@@ -23,6 +23,11 @@
     border-color var(--transition);
 }
 
+.zone:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-info), 0 4px 12px var(--shadow);
+}
+
 .zone:hover:not(:disabled) {
   background: var(--bg-hover);
   transform: translateY(-2px);
