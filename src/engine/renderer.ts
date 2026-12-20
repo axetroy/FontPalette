@@ -65,6 +65,7 @@ function prepareCanvas(
 }
 
 const renderTokens = new WeakMap<HTMLCanvasElement, number>();
+const baselineCache = new Map<string, number>();
 
 function nextToken(canvas: HTMLCanvasElement): number {
   const token = (renderTokens.get(canvas) ?? 0) + 1;
@@ -98,22 +99,29 @@ export function drawTextLayout(
   ctx.direction = layout.isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = layout.isRtl ? 'right' : 'left';
   const drawX = layout.isRtl ? panelWidth - left : left;
-  // 用 DOM 测量浏览器实际基线位置，使 Canvas 与 CSS 基线一致
+  // 用 DOM 测量浏览器实际基线位置，使 Canvas 与 CSS 基线一致（带缓存，避免每次绘制都操作 DOM）
   let baseline = originTop + layout.metrics.halfLeading + layout.metrics.ascent;
   if (typeof document !== 'undefined') {
-    try {
-      const div = document.createElement('div');
-      div.style.cssText = `position:absolute;visibility:hidden;top:0;left:0;padding-top:${originTop}px;font:${layout.fontSpec};line-height:${layout.metrics.lineHeight}px;`;
-      const probe = document.createElement('span');
-      probe.textContent = 'M';
-      div.appendChild(probe);
-      document.body.appendChild(div);
-      const divRect = div.getBoundingClientRect();
-      const probeRect = probe.getBoundingClientRect();
-      const measured = probeRect.bottom - divRect.top - layout.metrics.descent;
-      document.body.removeChild(div);
-      if (Number.isFinite(measured) && measured > originTop) baseline = measured;
-    } catch { /* fallback to formula */ }
+    let measured = baselineCache.get(layout.fontSpec);
+    if (measured === undefined) {
+      try {
+        const div = document.createElement('div');
+        div.style.cssText = `position:absolute;visibility:hidden;top:0;left:0;padding-top:${originTop}px;font:${layout.fontSpec};line-height:${layout.metrics.lineHeight}px;`;
+        const probe = document.createElement('span');
+        probe.textContent = 'M';
+        div.appendChild(probe);
+        document.body.appendChild(div);
+        const divRect = div.getBoundingClientRect();
+        const probeRect = probe.getBoundingClientRect();
+        const m = probeRect.bottom - divRect.top - layout.metrics.descent;
+        document.body.removeChild(div);
+        measured = Number.isFinite(m) && m > originTop ? m : baseline;
+      } catch {
+        measured = baseline;
+      }
+      baselineCache.set(layout.fontSpec, measured);
+    }
+    if (measured > originTop) baseline = measured;
   }
   const lineStep = layout.metrics.lineHeight;
   const fontSize = parseFloat(layout.fontSpec.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? '16');
