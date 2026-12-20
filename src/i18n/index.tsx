@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { en } from './locales/en';
 import { zh } from './locales/zh';
 
@@ -46,6 +46,12 @@ function interpolate(str: string, params?: Record<string, string | number>): str
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<UiLang>(() => loadSavedLang() ?? detectSystemLang());
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    }
+  }, [lang]);
 
   const setLang = useCallback((l: UiLang) => {
     setLangState(l);
