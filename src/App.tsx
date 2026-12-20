@@ -54,7 +54,7 @@ export default function App() {
         triggerHighlight();
       };
       const onScrollEnd = () => run();
-      let fallback = window.setTimeout(run, 600);
+      const fallback = window.setTimeout(run, 600);
       window.addEventListener('scrollend', onScrollEnd, { once: true });
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

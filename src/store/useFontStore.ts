@@ -139,7 +139,7 @@ export interface SystemFontEntry {
   fullName: string;
   style: string;
   weight: number;
-  fontData: any;
+  fontData: { blob: () => Promise<Blob> };
 }
 
 export interface FontState {
@@ -455,10 +455,10 @@ export const useFontStore = create<FontState>()((set, get) => {
       }
       set({ systemFontScanning: true, systemFontError: null });
       try {
-        const fonts = await (window as unknown as { queryLocalFonts: () => Promise<any[]> }).queryLocalFonts();
+        const fonts = await (window as unknown as { queryLocalFonts: () => Promise<Array<{ family: string; fullName: string; style: string; weight?: number; blob: () => Promise<Blob> }>> }).queryLocalFonts();
         const seen = new Set<string>();
         const entries: SystemFontEntry[] = [];
-        fonts.forEach((font: any, index: number) => {
+        fonts.forEach((font, index: number) => {
           const key = `${font.family}|${font.style}`;
           if (seen.has(key)) return;
           seen.add(key);
