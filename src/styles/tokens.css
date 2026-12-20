@@ -24,8 +24,8 @@
   --gap-section: 24px;
 
   /* 字体 */
-  --font-display: 'Nunito', 'Quicksand', 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif;
-  --font-body: 'Inter', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Nunito', 'Quicksand', 'ZCOOL KuaiLe', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --font-body: 'Inter', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --transition: 0.3s ease;
 }

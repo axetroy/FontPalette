@@ -26,8 +26,9 @@ body {
     radial-gradient(circle, rgba(255, 224, 178, 0.5) 2px, transparent 0);
   background-size: auto, auto, auto, auto, 28px 28px;
   background-position: 0% 0%, 100% 0%, 0% 100%, 100% 100%, 0 0;
-  -webkit-font-smoothing: auto;
-  -moz-osx-font-smoothing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 
