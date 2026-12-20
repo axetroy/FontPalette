@@ -1,4 +1,4 @@
-import { containsComplexScript, LANGUAGE_PRESETS, MAX_TEXT_LENGTH } from '../data/presets';
+import { LANGUAGE_PRESETS, MAX_TEXT_LENGTH } from '../data/presets';
 import { useFontStore } from '../store/useFontStore';
 import type { BgMode } from '../types/font';
 import styles from './Toolbar.module.css';
@@ -20,8 +20,6 @@ export function Toolbar() {
   const setFontSize = useFontStore((state) => state.setFontSize);
   const setBgMode = useFontStore((state) => state.setBgMode);
   const setCustomBgColor = useFontStore((state) => state.setCustomBgColor);
-
-  const isComplex = containsComplexScript(previewText);
 
   return (
     <section className={styles.toolbar} aria-label="预览设置">
@@ -66,11 +64,6 @@ export function Toolbar() {
             onChange={(event) => setPreviewText(event.target.value)}
           />
         </div>
-        {isComplex && (
-          <p className={styles.complexNote}>
-            检测到复杂文字（如阿拉伯文）。opentype.js 对连字和字形替换处理不完整，Canvas 预览仅供参考，下方提供浏览器渲染对照。
-          </p>
-        )}
       </div>
 
       <div className={styles.row}>

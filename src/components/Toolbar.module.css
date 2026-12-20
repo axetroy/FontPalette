@@ -118,17 +118,6 @@
   color: var(--text-secondary);
 }
 
-.complexNote {
-  margin: 0;
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #234e5c;
-  background: #eaf6fb;
-  border: 1px solid var(--accent-info);
-  border-radius: var(--radius-control);
-}
-
 .sliderRow {
   display: flex;
   align-items: center;

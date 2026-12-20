@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefCallback } from 'react';
-import { containsComplexScript } from '../data/presets';
 import { getOverlapColors, pickTextColor, resolveBgColor } from '../engine/color';
 import { drawFontPanel, drawOverlapPanel, type PreviewParams } from '../engine/renderer';
-import { getFontLineMetrics } from '../engine/textMetrics';
+import {
+  layoutOverlap,
+  layoutText,
+  singlePanelHeight,
+  type TextLayout,
+} from '../engine/textLayout';
+import { PADDING_X } from '../engine/textMetrics';
 import { useFontStore } from '../store/useFontStore';
 import type { LoadedFont, RenderMode } from '../types/font';
 import styles from './PreviewCanvas.module.css';
@@ -35,25 +40,57 @@ function cssFontStyle(font: LoadedFont): CSSProperties {
   };
 }
 
-function CssFontSurface({ font, params }: { font: LoadedFont; params: PreviewParams }) {
-  const metrics = getFontLineMetrics(font.meta, params.fontSize);
+/** 按共享排版结果逐行渲染，禁止浏览器再次自动折行 */
+function CssLineBlocks({ layout }: { layout: TextLayout }) {
+  const lineHeight = `${layout.metrics.lineHeight}px`;
+  return (
+    <>
+      {layout.lines.map((line, index) => (
+        <div
+          key={index}
+          className={styles.cssLine}
+          style={{ height: lineHeight, lineHeight }}
+        >
+          {line}
+        </div>
+      ))}
+    </>
+  );
+}
+
+interface CssSurfaceProps {
+  font: LoadedFont;
+  params: PreviewParams;
+  width: number;
+  containerRef: RefCallback<HTMLDivElement>;
+}
+
+function CssFontSurface({ font, params, width, containerRef }: CssSurfaceProps) {
+  const maxWidth = Math.max(width - PADDING_X * 2, 40);
+  const layout = width > 0 ? layoutText(font, params.text, params.fontSize, maxWidth) : null;
+  const height = layout ? singlePanelHeight(layout) : undefined;
+
   return (
     <div
+      ref={containerRef}
       className={styles.cssSurface}
       data-css-surface
       style={{
         background: params.bgColor,
         color: pickTextColor(params.bgColor),
         fontSize: `${params.fontSize}px`,
+        height: height !== undefined ? `${height}px` : undefined,
       }}
     >
-      <span
-        className={styles.cssText}
-        dir="auto"
-        style={{ ...cssFontStyle(font), lineHeight: `${metrics.lineHeight}px` }}
-      >
-        {params.text}
-      </span>
+      {layout && (
+        <div
+          className={styles.cssText}
+          dir={layout.isRtl ? 'rtl' : 'ltr'}
+          style={cssFontStyle(font)}
+        >
+          <CssLineBlocks layout={layout} />
+        </div>
+      )}
     </div>
   );
 }
@@ -75,9 +112,6 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
     void drawFontPanel(canvas, font, params, width);
   }, [renderMode, font, params.text, params.fontSize, params.bgColor, width]);
 
-  const isComplex = containsComplexScript(params.text);
-  const showFallback = renderMode === 'canvas' && isComplex && font.cssFamily;
-
   return (
     <article className={styles.panel} aria-label={`${font.meta.fontFamily} 预览`}>
       <header className={styles.panelHead}>
@@ -88,7 +122,7 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
       </header>
 
       {renderMode === 'css' ? (
-        <CssFontSurface font={font} params={params} />
+        <CssFontSurface font={font} params={params} width={width} containerRef={wrapRef} />
       ) : (
         <div className={styles.canvasWrap} ref={wrapRef}>
           <canvas
@@ -100,29 +134,6 @@ function FontPanel({ font, params, renderMode }: PanelProps) {
             aria-label={`${font.meta.fontFamily} 渲染预览：${params.text.slice(0, 40)}`}
           />
         </div>
-      )}
-
-      {renderMode === 'css' && !font.cssFamily && (
-        <p className={styles.complexNote}>该字体无法被浏览器加载，CSS 渲染使用系统回退字体。</p>
-      )}
-
-      {showFallback && (
-        <div
-          className={styles.fallback}
-          style={{
-            background: params.bgColor,
-            color: pickTextColor(params.bgColor),
-            fontSize: Math.min(params.fontSize, 44),
-          }}
-        >
-          <span className={styles.fallbackLabel}>浏览器渲染对照（CSS Font Loading）</span>
-          <span dir="auto" style={{ fontFamily: `"${font.cssFamily}"` }}>
-            {params.text}
-          </span>
-        </div>
-      )}
-      {renderMode === 'canvas' && isComplex && (
-        <p className={styles.complexNote}>复杂文字预览仅供参考</p>
       )}
     </article>
   );
@@ -143,15 +154,14 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
     const canvas = canvasRef.current;
     if (!canvas || width <= 0) return;
     void drawOverlapPanel(canvas, fonts, params, width);
-  }, [renderMode, fonts, params.text, params.fontSize, params.bgColor, width]);
+  }, [renderMode, fonts, params, params.text, params.fontSize, params.bgColor, width]);
 
   const colors = getOverlapColors(params.bgColor);
-  const isComplex = containsComplexScript(params.text);
-  const metricsList = fonts.map((font) => getFontLineMetrics(font.meta, params.fontSize));
-  const maxLineHeight = Math.max(
-    ...metricsList.map((metrics) => metrics.lineHeight),
-    params.fontSize * 1.1,
-  );
+  const maxWidth = Math.max(width - PADDING_X * 2, 40);
+  const overlap =
+    renderMode === 'css' && width > 0
+      ? layoutOverlap(fonts, params.text, params.fontSize, maxWidth)
+      : null;
 
   return (
     <article className={styles.panel} aria-label="重叠对比预览">
@@ -170,30 +180,33 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
 
       {renderMode === 'css' ? (
         <div
+          ref={wrapRef}
           className={styles.overlapCss}
           data-css-surface
-          style={{ background: params.bgColor }}
+          style={{
+            background: params.bgColor,
+            height: overlap ? `${overlap.height}px` : undefined,
+          }}
         >
-          {fonts.map((font, index) => {
-            const metrics = metricsList[index];
-            const offset = (maxLineHeight - metrics.lineHeight) / 2;
-            return (
-              <span
-                key={font.id}
-                className={styles.overlapCssLayer}
-                dir="auto"
-                style={{
-                  color: colors[index % colors.length],
-                  fontSize: `${params.fontSize}px`,
-                  ...cssFontStyle(font),
-                  lineHeight: `${metrics.lineHeight}px`,
-                  paddingTop: `${offset}px`,
-                }}
-              >
-                {params.text}
-              </span>
-            );
-          })}
+          {overlap &&
+            fonts.map((font, index) => {
+              const layout = overlap.layouts[index];
+              return (
+                <div
+                  key={font.id}
+                  className={styles.overlapCssLayer}
+                  dir={layout.isRtl ? 'rtl' : 'ltr'}
+                  style={{
+                    color: colors[index % colors.length],
+                    fontSize: `${params.fontSize}px`,
+                    ...cssFontStyle(font),
+                    paddingTop: `${overlap.offsets[index]}px`,
+                  }}
+                >
+                  <CssLineBlocks layout={layout} />
+                </div>
+              );
+            })}
         </div>
       ) : (
         <div className={styles.canvasWrap} ref={wrapRef}>
@@ -206,10 +219,6 @@ function OverlapPanel({ fonts, params, renderMode }: OverlapProps) {
             aria-label={`重叠对比预览：${fonts.map((font) => font.meta.fontFamily).join('、')}`}
           />
         </div>
-      )}
-
-      {renderMode === 'canvas' && isComplex && (
-        <p className={styles.overlapHint}>复杂文字预览仅供参考，阿拉伯文等复杂文字建议切换到 CSS 渲染查看。</p>
       )}
     </article>
   );

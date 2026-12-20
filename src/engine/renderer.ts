@@ -3,6 +3,12 @@ import { getOverlapColors, pickTextColor } from './color';
 import { requestFontLayout } from './fontWorkerClient';
 import { inflateLayout, layoutCacheKey, PATH_CACHE } from './pathCache';
 import {
+  layoutOverlap,
+  layoutText,
+  singlePanelHeight,
+  type TextLayout,
+} from './textLayout';
+import {
   MIN_OVERLAP_HEIGHT,
   MIN_PANEL_HEIGHT,
   PADDING_X,
@@ -66,6 +72,35 @@ function isCurrentToken(canvas: HTMLCanvasElement, token: number): boolean {
   return renderTokens.get(canvas) === token;
 }
 
+/**
+ * 用浏览器字体引擎（Canvas fillText）绘制已排版的文字。
+ * 与 CSS 渲染共用排版结果、基线、行高与字重，保证切换时画面一致。
+ */
+export function drawTextLayout(
+  ctx: CanvasRenderingContext2D,
+  layout: TextLayout,
+  color: string,
+  originTop: number,
+  left: number,
+  panelWidth: number,
+  alpha: number,
+): void {
+  ctx.save();
+  ctx.font = layout.fontSpec;
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.textBaseline = 'alphabetic';
+  ctx.direction = layout.isRtl ? 'rtl' : 'ltr';
+  ctx.textAlign = layout.isRtl ? 'right' : 'left';
+  const drawX = layout.isRtl ? panelWidth - left : left;
+  let baseline = originTop + layout.metrics.halfLeading + layout.metrics.ascent;
+  for (const line of layout.lines) {
+    ctx.fillText(line, drawX, baseline);
+    baseline += layout.metrics.lineHeight;
+  }
+  ctx.restore();
+}
+
 function drawLayout(
   ctx: CanvasRenderingContext2D,
   layout: FontLayout,
@@ -75,7 +110,6 @@ function drawLayout(
 ): void {
   ctx.save();
   ctx.fillStyle = color;
-  // 与 CSS 行盒模型一致：半行距平分在行盒上下，使首行基线位置与 CSS 相同
   const halfLeading = Math.max((layout.lineHeight - layout.ascent - layout.descent) / 2, 0);
   let baseline = originTop + halfLeading + layout.ascent;
   for (const line of layout.lines) {
@@ -101,6 +135,22 @@ export async function drawFontPanel(
   if (cssWidth <= 0) return;
 
   const maxWidth = Math.max(cssWidth - PADDING_X * 2, 40);
+
+  // 字体已在浏览器注册：与 CSS 渲染使用同一排版并用 fillText 绘制
+  if (font.cssFamily) {
+    const layout = layoutText(font, params.text, params.fontSize, maxWidth);
+    if (!isCurrentToken(canvas, token)) return;
+    const height = singlePanelHeight(layout);
+    const ctx = prepareCanvas(canvas, cssWidth, height);
+    if (!ctx) return;
+
+    ctx.fillStyle = params.bgColor;
+    ctx.fillRect(0, 0, cssWidth, height);
+    drawTextLayout(ctx, layout, pickTextColor(params.bgColor), PADDING_Y, PADDING_X, cssWidth, 1);
+    return;
+  }
+
+  // 字体无法注册为 FontFace 时的回退：opentype.js 字形路径
   let layout: FontLayout;
   try {
     layout = await getFontLayout(font.id, params.text, params.fontSize, maxWidth);
@@ -130,6 +180,32 @@ export async function drawOverlapPanel(
   if (cssWidth <= 0 || fonts.length === 0) return;
 
   const maxWidth = Math.max(cssWidth - PADDING_X * 2, 40);
+  const colors = getOverlapColors(params.bgColor);
+
+  // 全部字体都已在浏览器注册：与 CSS 重叠模式共用排版并用 fillText 绘制
+  if (fonts.every((font) => font.cssFamily)) {
+    const overlap = layoutOverlap(fonts, params.text, params.fontSize, maxWidth);
+    if (!isCurrentToken(canvas, token)) return;
+    const ctx = prepareCanvas(canvas, cssWidth, overlap.height);
+    if (!ctx) return;
+
+    ctx.fillStyle = params.bgColor;
+    ctx.fillRect(0, 0, cssWidth, overlap.height);
+    overlap.layouts.forEach((layout, index) => {
+      drawTextLayout(
+        ctx,
+        layout,
+        colors[index % colors.length],
+        PADDING_Y + overlap.offsets[index],
+        PADDING_X,
+        cssWidth,
+        0.82,
+      );
+    });
+    return;
+  }
+
+  // 回退：opentype.js 字形路径
   let layouts: FontLayout[];
   try {
     layouts = await Promise.all(
@@ -148,8 +224,6 @@ export async function drawOverlapPanel(
 
   ctx.fillStyle = params.bgColor;
   ctx.fillRect(0, 0, cssWidth, height);
-
-  const colors = getOverlapColors(params.bgColor);
   layouts.forEach((layout, index) => {
     ctx.save();
     ctx.globalAlpha = 0.82;
