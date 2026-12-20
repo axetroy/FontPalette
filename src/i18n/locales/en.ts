@@ -182,6 +182,10 @@ export const en: Locale = {
     removeAria: 'Remove font {family}',
     remove: 'Remove',
   },
+  pwa: {
+    updateAvailable: 'A new version is available',
+    reload: 'Reload',
+  },
   error: {
     title: 'Something went wrong',
     body: 'The page hit an error. Please reload and try again.',

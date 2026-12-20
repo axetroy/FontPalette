@@ -180,6 +180,10 @@ export const zh = {
     removeAria: '移除字体 {family}',
     remove: '移除',
   },
+  pwa: {
+    updateAvailable: '有新版本可用',
+    reload: '重新加载',
+  },
   error: {
     title: '出错了',
     body: '页面发生错误，请刷新后重试。',

@@ -1,14 +1,23 @@
-import { useEffect } from 'react';
+import { useI18n } from '../i18n';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import styles from './PwaUpdater.module.css';
 
 export function PwaUpdater() {
+  const { t } = useI18n();
   const { needRefresh, updateServiceWorker } = useRegisterSW();
 
-  useEffect(() => {
-    if (needRefresh[0]) {
-      void updateServiceWorker(true);
-    }
-  }, [needRefresh, updateServiceWorker]);
+  if (!needRefresh[0]) return null;
 
-  return null;
+  return (
+    <div className={styles.banner} role="status" aria-live="polite">
+      <span>{t('pwa.updateAvailable')}</span>
+      <button
+        type="button"
+        className={styles.button}
+        onClick={() => void updateServiceWorker(true)}
+      >
+        {t('pwa.reload')}
+      </button>
+    </div>
+  );
 }
