@@ -19,6 +19,10 @@ const BADGE_CLASS: Record<LanguageSupport, string> = {
 export function PropertyPanel({ font }: PropertyPanelProps) {
   const { meta } = font;
   const supported = supportedLabels(meta.coverage);
+  const fileSizeLabel =
+    font.fileSize >= 1024
+      ? `${(font.fileSize / 1024).toFixed(1)} KB`
+      : `${font.fileSize} B`;
 
   return (
     <section className={styles.panel} aria-label="字体属性面板">
@@ -52,6 +56,10 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
             <span className={styles.rowLabel}>版本</span>
             <span className={styles.rowValue}>{meta.version}</span>
           </div>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>文件名</span>
+            <span className={styles.rowValue}>{font.fileName}</span>
+          </div>
         </div>
       </section>
 
@@ -79,6 +87,14 @@ export function PropertyPanel({ font }: PropertyPanelProps) {
               {meta.descender}
               <span className={styles.statUnit}>字体单位</span>
             </span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>覆盖码位区间</span>
+            <span className={styles.statValue}>{meta.charRanges.length.toLocaleString('zh-CN')}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>文件大小</span>
+            <span className={styles.statValue}>{fileSizeLabel}</span>
           </div>
         </div>
         <p className={styles.hint} style={{ marginTop: 8 }}>
